@@ -1,12 +1,10 @@
 # -*- coding: utf-8 -*-
-"""fig11_cvr.py — paper figure fig11_cvr.pdf (CVR physiological reference,
-three panels A/B/C).
+"""fig11_cvr.py — 新增论文图 fig11_cvr.pdf（CVR 生理参照，三联 A/B/C）
 
-Style consistent with fig10_longitudinal / paper_fig_polish.py:
-Times New Roman serif + stix math; INK=#0b0b0b (black = rig CVR),
-MUTED=#555 (gray = rig CF), ACC=#2a78d6 (blue = LSCI optical chain).
-Data: perfusion-log CSVs + the Table V session values.
-No existing figure file is modified.
+风格与 fig10_longitudinal / paper_fig_polish.py 一致:
+Times New Roman 衬线 + stix 数学体; INK=#0b0b0b(黑色=rig CVR) MUTED=#555(灰=rig CF)
+ACC=#2a78d6(蓝=LSCI 光学链)。数据源: 灌注日志 CSV + 表III/表V 会话值。
+不修改任何已有图文件。
 """
 import csv
 import sys
@@ -29,25 +27,25 @@ INK, MUTED, ACC = "#0b0b0b", "#555555", "#2a78d6"
 DATA = r"D:\Project\CC_Project\激光散斑心脏1和心脏2新增数据\CVR=AOPCF"
 OUT = r"E:\2026年论文\激光散斑的ieee access\CoroLSCI_EN_clean\figures\fig11_cvr.pdf"
 
-# ---- session data (Table V P_mfr, full-frame; Table V CVR) ----
+# ---- 会话数据 (Table V P_mfr 全帧口径 与 表V CVR) ----
 H1_MIN = np.array([0, 3, 11, 15, 44, 79, 113])          # +min (T0..T6)
 H1_PM = np.array([1036.4, 997.2, 1028.0, 1020.5, 973.8, 948.8, 803.1])
 H1_CVR = np.array([0.0871, 0.0849, 0.0811, 0.0789, 0.0779, 0.0762, 0.0855])
 H1_AOPM, H1_AOPS = np.array([53.60, 53.65, 53.57, 53.50, 53.25, 51.60, 49.97]), np.array([.74, .73, .75, .72, .72, .58, .43])
 H1_CFM, H1_CFS = np.array([615.1, 631.9, 660.9, 678.3, 684.0, 677.1, 584.5]), np.array([33.4, 26.4, 25.3, 22.1, 24.7, 22.8, 34.4])
-H1_CVR_SD = H1_CVR * np.sqrt((H1_AOPS / H1_AOPM) ** 2 + (H1_CFS / H1_CFM) ** 2)  # error propagation
-H1_CLOSEUP = np.array([True, True, False, False, False, False, False])  # T0/T1 close-up sessions
+H1_CVR_SD = H1_CVR * np.sqrt((H1_AOPS / H1_AOPM) ** 2 + (H1_CFS / H1_CFM) ** 2)  # 误差传播
+H1_CLOSEUP = np.array([True, True, False, False, False, False, False])  # T0/T1 特写会话
 
 H2_MIN = np.array([0, 6, 15])
 H2_PM = np.array([1057.2, 1031.4, 1001.5])
 H2_CVR = np.array([0.1041, 0.1023, 0.1006])
 
-T0_H1 = datetime(2026, 7, 9, 20, 1)   # heart-1 T0 = +0 min
+T0_H1 = datetime(2026, 7, 9, 20, 1)   # 心1 T0 = +0 min
 T5_MIN, T6_MIN = 79, 113
 
 
 def per_minute_flow(path, t_lo, t_hi):
-    """Aggregate CF per minute."""
+    """按分钟聚合 CF。"""
     mins, vals = {}, {}
     with open(path, newline="", encoding="utf-8-sig") as f:
         rd = csv.reader(f, skipinitialspace=True)
@@ -77,14 +75,14 @@ print(f"per-minute CF: n={len(xm)} min, range {xm.min():.0f}..{xm.max():.0f}")
 
 fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.8))
 
-# ---------- (A) heart-1 session-level dual axis ----------
+# ---------- (A) 心1 会话级双轴 ----------
 ax = axes[0]
 rel = 100.0 * H1_PM / H1_PM[2]  # T2=100
 m_open = H1_CLOSEUP
 m_fill = ~H1_CLOSEUP
 ax.axvspan(T5_MIN, T6_MIN, color=ACC, alpha=0.10, lw=0, zorder=0)
 ln1 = ax.plot(H1_MIN[m_fill], rel[m_fill], "o-", color=ACC, lw=1.6, ms=5.5, zorder=3,
-              label="$P_{\\mathrm{mfr}}$ (LSCI, rel.\\ T2)")
+              label="$P_{\\mathrm{mfr}}$ (LSCI, rel. T2)")
 ax.plot(H1_MIN[m_open], rel[m_open], "o", mfc="none", mec=ACC, ms=5.5, mew=1.4, zorder=3)
 ax2 = ax.twinx()
 ln2 = ax2.plot(H1_MIN[m_fill], 100 * H1_CVR[m_fill], "s--", color=INK, lw=1.6, ms=5.5, zorder=3,
@@ -104,7 +102,7 @@ ax.grid(alpha=0.25, lw=0.5)
 lns = ln1 + ln2
 ax.legend(lns, [l.get_label() for l in lns], loc="lower left", fontsize=9, framealpha=0.9)
 
-# ---------- (B) heart-1 per-minute flow trajectory ----------
+# ---------- (B) 心1 逐分钟流量轨迹 ----------
 ax = axes[1]
 ax.axvspan(T5_MIN, T6_MIN, color=ACC, alpha=0.10, lw=0, zorder=0)
 ax.plot(xm, ym, "-", color=MUTED, lw=1.5, zorder=2, label="coronary flow (per-minute)")
@@ -134,10 +132,10 @@ for mm, lab in [(0, "T0"), (3, "T1"), (11, "T2"), (15, "T3"), (44, "T4"), (79, "
              color=INK, zorder=5,
              path_effects=[pe.withStroke(linewidth=2.5, foreground="white")])
 
-# ---------- (C) heart-2 short-duration replication ----------
+# ---------- (C) 心2 短时程复制 ----------
 ax = axes[2]
 rel2 = 100.0 * H2_PM / H2_PM[0]
-ax.plot(H2_MIN, rel2, "o-", color=ACC, lw=1.6, ms=5.5, label="$P_{\\mathrm{mfr}}$ (rel.\\ T0)")
+ax.plot(H2_MIN, rel2, "o-", color=ACC, lw=1.6, ms=5.5, label="$P_{\\mathrm{mfr}}$ (rel. T0)")
 ax2 = ax.twinx()
 ax2.plot(H2_MIN, 100 * H2_CVR, "s--", color=INK, lw=1.6, ms=5.5, label="CVR (rig logs)")
 ax.set_xlabel("Time from first session (min)", fontsize=11)

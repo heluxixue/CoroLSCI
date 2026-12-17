@@ -1,14 +1,11 @@
 # -*- coding: utf-8 -*-
-"""review_weight_sensitivity.py — R1.5: sensitivity of the
-normalization-selection weight.
+"""review_weight_sensitivity.py — R1.5: 归一化选择权重的敏感性
 
-Replicates the full-session 45-frame scoring of
-review_norm_causality_perturbation.py, additionally dumps the raw
-(cv, ncomp) components, then re-scores offline over the weight grid:
+复刻 review_norm_causality_perturbation.py 的全段 45 帧评分,
+额外转存原始 (cv, ncomp) 分量, 再对权重网格离线重打分:
   s_w = cv + w*(ncomp-1),  w in {0, 0.005, 0.01, 0.02, 0.04, 0.08, 0.16}
-Reports, per weight, the agreement with the w=0.02 published selection
-(10 sessions x 3 candidates).
-Output: pure/review_weight_sensitivity.json
+报告各权重下选择与 w=0.02 已发表选择的一致率 (10 会话 x 3 候选)。
+输出: pure/review_weight_sensitivity.json
 """
 import json
 import os
@@ -36,7 +33,7 @@ SESSIONS = [
     ("h1_T0", os.path.join(NEW, "zhuxin1_2_20260709-3", "光强_intensity.npy"),
      MODEL_H1, ORIG_H1_I),
     ("h1_T1", os.path.join(NEW, "zhuxin1_3_20260709-4", "光强_intensity.npy"),
-     MODEL_H1, ORIG_H1_I),
+     os.path.join(NEW, "zhuxin1_3_20260709-4", "finetune", "seg_I_T1.pt"), ORIG_H1_I),
     ("h1_T2", ORIG_H1_I, MODEL_H1, ORIG_H1_I),
     ("h1_T3", os.path.join(NEW, "zhuxin1_4_20260709-7use", "光强_intensity.npy"),
      MODEL_H1, ORIG_H1_I),
@@ -55,8 +52,24 @@ SESSIONS = [
 WEIGHTS = [0.0, 0.005, 0.01, 0.02, 0.04, 0.08, 0.16]
 
 
+def fill10(m):
+    from scipy.ndimage import label as _lab
+    lab, n = _lab(~m)
+    if n == 0:
+        return m
+    bd = set(lab[0, :]) | set(lab[-1, :]) | set(lab[:, 0]) | set(lab[:, -1])
+    out = m.copy()
+    for i in range(1, n + 1):
+        if i in bd:
+            continue
+        c = lab == i
+        if c.sum() <= 10:
+            out |= c
+    return out
+
+
 def ncomp8(m):
-    _, n = cc_label(m, structure=np.ones((3, 3), int))
+    _, n = cc_label(fill10(m), structure=np.ones((3, 3), int))
     return n
 
 
@@ -85,7 +98,9 @@ def main():
         CALS[cp] = (float(np.percentile(s, 1)), float(np.percentile(s, 99)))
 
     out = {"protocol": "s_w = cv(area) + w*(mean_ncomp-1); 45 sampled frames "
-                       "per candidate; w=0.02 = published selection",
+                       "per candidate; <=10-px hole filling before component "
+                       "counting; heart-1 T1 uses the deployed fine-tuned "
+                       "model seg_I_T1.pt; w=0.02 = deployed selection",
            "weights": WEIGHTS, "sessions": {}}
     agree_cnt = {w: 0 for w in WEIGHTS}
     n_sessions = 0
@@ -115,7 +130,7 @@ def main():
                 "area_mean": round(float(a.mean()), 1),
                 "area_cv_pct": round(float(100 * a.std() / max(a.mean(), 1)), 2),
             }
-        # selection under each weight
+        # 各权重下的选择
         sel_by_w = {}
         for w in WEIGHTS:
             sc = {c: comps[c]["cv_area"] + w * (comps[c]["mean_ncomp"] - 1)

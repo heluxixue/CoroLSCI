@@ -62,8 +62,8 @@
    "note": "hole filling is a no-op at 0.1 precision for heart 1"
   },
   "h1_T4": {
-   "n_frames": 2641,
-   "pmfr_full_mean": 973.9,
+   "n_frames": 2642,
+   "pmfr_full_mean": 973.8,
    "pmfr_full_sd": 230.6,
    "pmfr_stride20": [
     967.7,
@@ -161,6 +161,6 @@
   "terminal_rel_t5_pct": -15.4,
   "terminal_share_t2rel_pp": 14.2,
   "midwindow_t2_t5_pct": -7.7,
-  "source": "review_fullframe_decline.json (identical session means at 0.1 precision)"
+  "source": "review_fullframe_decline.json (identical session means at 0.1 precision); area +-1 px endpoints recomputed full-frame in review_area_perturbation_fullframe.json"
  }
 }

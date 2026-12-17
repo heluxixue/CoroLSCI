@@ -1,0 +1,68 @@
+{
+ "protocol": "full-frame 44 Hz, 12x5s blocks (remainder in final), B=4000, seed=2026; 对照 stride-20 规范版",
+ "sessions": {
+  "T2": {
+   "n_frames": 2641,
+   "r_mm_per_px": 0.20849377889155601,
+   "pmfr_mean": 1027.99,
+   "pmfr_sd": 222.69,
+   "area_mm2_mean": 545.6,
+   "block_mean_absdiff_stride20": 31.77
+  },
+  "T3": {
+   "n_frames": 2641,
+   "r_mm_per_px": 0.2077852334104729,
+   "pmfr_mean": 1020.5,
+   "pmfr_sd": 230.32,
+   "area_mm2_mean": 542.2,
+   "block_mean_absdiff_stride20": 33.436
+  },
+  "T4": {
+   "n_frames": 2642,
+   "r_mm_per_px": 0.21173579992649033,
+   "pmfr_mean": 973.84,
+   "pmfr_sd": 230.58,
+   "area_mm2_mean": 554.6,
+   "block_mean_absdiff_stride20": 16.842
+  },
+  "T5": {
+   "n_frames": 2641,
+   "r_mm_per_px": 0.2121015393518676,
+   "pmfr_mean": 948.76,
+   "pmfr_sd": 223.7,
+   "area_mm2_mean": 550.9,
+   "block_mean_absdiff_stride20": 26.251
+  },
+  "T6": {
+   "n_frames": 2641,
+   "r_mm_per_px": 0.21320551421492895,
+   "pmfr_mean": 803.09,
+   "pmfr_sd": 202.78,
+   "area_mm2_mean": 534.3,
+   "block_mean_absdiff_stride20": 19.635
+  }
+ },
+ "decline": {
+  "pmfr_full_frame": {
+   "observed_pct": -21.88,
+   "ci95": [
+    -22.4,
+    -21.3
+   ]
+  },
+  "area_full_frame": {
+   "observed_pct": -2.06,
+   "ci95": [
+    -2.2,
+    -2.0
+   ]
+  },
+  "pmfr_stride20_reference": {
+   "observed_pct": -22.0,
+   "ci95": [
+    19.7,
+    24.1
+   ]
+  }
+ }
+}

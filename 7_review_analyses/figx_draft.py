@@ -92,7 +92,7 @@ axA = fig.add_subplot(gs[0, 0])
 perf_pct = 100 * perf / anchor[0]
 area_pct = 100 * area / anchor[1]
 axA.plot(min_h1[2:], perf_pct[2:], "o-", color=BLUE, lw=2, ms=6,
-         label="Perfusion $P_{\\mathrm{mfr}}$")
+         label="Optical index")
 axA.plot(min_h1[2:], area_pct[2:], "s-", color=ORANGE, lw=2, ms=6,
          label="Vessel area $A$")
 axA.plot(min_h1[:2], perf_pct[:2], "o", color=BLUE, lw=1.5, ms=6,
@@ -103,7 +103,7 @@ axA.annotate("$-21.9\\%$ (95% CI $-22.4$ to $-21.3$%)", (min_h1[5], perf_pct[5])
              textcoords="offset points", xytext=(-160, -16), fontsize=9,
              color=BLUE, fontweight="bold")
 k, b = np.polyfit(min_h1[1:], perf_pct[1:], 1)
-xs = np.linspace(0, 113, 50)
+xs = np.linspace(11, 113, 50)
 axA.plot(xs, k * xs + b, "--", color=BLUE, alpha=0.4, lw=1)
 axA.set_xlabel("Time from first session (min)", fontsize=10)
 axA.set_ylabel("Relative to T2 = 100 (%)", fontsize=10)
@@ -147,8 +147,7 @@ pk3 = fr3[band][np.argmax(sp3n[band])]
 pk6 = fr6[band][np.argmax(sp6n[band])]
 axC.axvline(pk3, color=BLUE, ls=":", lw=1)
 axC.axvline(pk6, color="#D95F02", ls=":", lw=1)
-# peaks differ by only 0.017 Hz: stack labels vertically, blue (T3) upper
-  # left above its peak, orange (T6) lower right below its peak
+# 峰值只差 0.017 Hz: 标注垂直分层, 蓝(T3)在峰上方左侧, 橙(T6)在峰下方右侧
 axC.annotate(f"T3: {pk3:.2f} Hz ({pk3*60:.0f} bpm)", (pk3, 0.97), fontsize=8.5,
              ha="right", va="top", color=BLUE, xytext=(-4, -2),
              textcoords="offset points")
@@ -162,9 +161,9 @@ axC.legend(fontsize=8, loc="upper right")
 axC.grid(alpha=0.25, lw=0.5)
 axC.tick_params(labelsize=9)
 
-# ---------- captions: center on the axes bounding box ----------
+# ---------- captions: 用轴实际包围盒取中心, 严格居中 ----------
 fig.canvas.draw()
-for ax, txt in [(axA, "(A) Heart 1: perfusion declines while geometry holds"),
+for ax, txt in [(axA, "(A) Heart 1: optical index and projected area relative to T2"),
                 (axB, "(B) Skeleton timelapse (T3/T4/T6)"),
                 (axC, "(C) FFT: beat peak persists at T6")]:
     pos = ax.get_position()

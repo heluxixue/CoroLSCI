@@ -1,0 +1,45 @@
+{
+ "protocol": "full-frame 44Hz deployed masks (no fill), area in mm2 with per-session header calibration; +-1 px erosion/dilation; T2->T6 net change",
+ "sessions": {
+  "T2": {
+   "n_frames": 2641,
+   "base": 545.6,
+   "erode": 470.5,
+   "dilate": 620.8
+  },
+  "T3": {
+   "n_frames": 2641,
+   "base": 542.2,
+   "erode": 467.6,
+   "dilate": 617.0
+  },
+  "T4": {
+   "n_frames": 2642,
+   "base": 554.6,
+   "erode": 477.8,
+   "dilate": 631.5
+  },
+  "T5": {
+   "n_frames": 2641,
+   "base": 550.9,
+   "erode": 474.0,
+   "dilate": 628.0
+  },
+  "T6": {
+   "n_frames": 2641,
+   "base": 534.3,
+   "erode": 457.2,
+   "dilate": 611.6
+  }
+ },
+ "change_pct": {
+  "baseline": -2.1,
+  "erode": -2.8,
+  "dilate": -1.5,
+  "published_stride20_reference": {
+   "baseline": -2.1,
+   "erode": -2.6,
+   "dilate": -1.3
+  }
+ }
+}

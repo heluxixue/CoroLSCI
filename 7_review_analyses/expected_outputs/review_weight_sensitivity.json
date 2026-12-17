@@ -1,5 +1,5 @@
 {
- "protocol": "s_w = cv(area) + w*(mean_ncomp-1); 45 sampled frames per candidate; w=0.02 = published selection",
+ "protocol": "s_w = cv(area) + w*(mean_ncomp-1); 45 sampled frames per candidate; <=10-px hole filling before component counting; heart-1 T1 uses the deployed fine-tuned model seg_I_T1.pt; w=0.02 = deployed selection",
  "weights": [
   0.0,
   0.005,
@@ -54,34 +54,34 @@
   "h1_T1": {
    "components": {
     "C1": {
-     "cv_area": 0.1802,
-     "mean_ncomp": 4.644,
-     "area_mean": 12612.7,
-     "area_cv_pct": 18.02
+     "cv_area": 0.044,
+     "mean_ncomp": 2.022,
+     "area_mean": 17643.2,
+     "area_cv_pct": 4.4
     },
     "C2": {
-     "cv_area": 0.1212,
-     "mean_ncomp": 4.467,
-     "area_mean": 12599.2,
-     "area_cv_pct": 12.12
+     "cv_area": 0.0442,
+     "mean_ncomp": 2.022,
+     "area_mean": 17673.2,
+     "area_cv_pct": 4.42
     },
     "C3": {
-     "cv_area": 0.0672,
-     "mean_ncomp": 2.8,
-     "area_mean": 15103.2,
-     "area_cv_pct": 6.72
+     "cv_area": 0.1147,
+     "mean_ncomp": 12.111,
+     "area_mean": 8368.4,
+     "area_cv_pct": 11.47
     }
    },
    "selected_by_weight": {
-    "0.0": "C3",
-    "0.005": "C3",
-    "0.01": "C3",
-    "0.02": "C3",
-    "0.04": "C3",
-    "0.08": "C3",
-    "0.16": "C3"
+    "0.0": "C1",
+    "0.005": "C1",
+    "0.01": "C1",
+    "0.02": "C1",
+    "0.04": "C1",
+    "0.08": "C1",
+    "0.16": "C1"
    },
-   "published(w=0.02)": "C3",
+   "published(w=0.02)": "C1",
    "agrees": {
     "0.0": true,
     "0.005": true,

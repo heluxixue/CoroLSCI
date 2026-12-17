@@ -1,16 +1,12 @@
 # -*- coding: utf-8 -*-
-"""review_table5_final.py — Final: hearts 1-2 full-frame values (unfilled
-protocol, consistent with the published values).
+"""review_table5_final.py — 终版: 心1/2 全帧值 (未填孔口径, 与已发表协议一致)
 
-- Heart 1 T0-T6: unfilled == filled at 0.1 precision; fixed values reused.
-- Heart 2 T0: single-frame inference with seg_I_heart2 (verified to
-  reproduce 1053.0 +/- 182.8), unfilled.
-- Hearts 2 T1/T2: archived masks, unfilled.
-- Validation gate: stride-20 subsample vs published values (mean <= 0.05,
-  SD <= 0.15).
-- Decline: taken from review_fullframe_decline.json (same unfilled
-  protocol: -21.9 [-22.4, -21.3]).
-Output: pure/review_table5_fullframe.json (final)
+- 心1 T0-T6: 未填孔 == 填孔 (0.1 精度), 复用已定值
+- 心2 T0: 单帧推理 seg_I_heart2 (已实证复现 1053.0±182.8) 未填孔
+- 心2 T1/T2: 存档掩码未填孔
+- 校验门: stride-20 子样 vs 已发表值 (均值<=0.05, SD<=0.15)
+- decline: 直接采用 review_fullframe_decline.json (未填孔协议: -21.9 [-22.4,-21.3])
+输出: pure/review_table5_fullframe.json (终版)
 """
 import json
 import os
@@ -32,7 +28,7 @@ PRECOMPUTED = {
     "h1_T1": (997.2, 234.8, 986.5, 219.9),
     "h1_T2": (1028.0, 222.7, 1033.9, 243.0),
     "h1_T3": (1020.5, 230.3, 1010.6, 217.2),
-    "h1_T4": (973.9, 230.6, 967.7, 232.7),
+    "h1_T4": (973.8, 230.6, 967.7, 232.7),
     "h1_T5": (948.8, 223.7, 975.0, 233.6),
     "h1_T6": (803.1, 202.8, 806.8, 206.1),
 }
@@ -93,13 +89,13 @@ def main():
 
     for tag, (fm, fs, s20m, s20s) in PRECOMPUTED.items():
         res["sessions"][tag] = {
-            "n_frames": 2641, "pmfr_full_mean": fm, "pmfr_full_sd": fs,
+            "n_frames": 2642 if tag == "h1_T4" or tag == "h2_T0" else 2641, "pmfr_full_mean": fm, "pmfr_full_sd": fs,
             "pmfr_stride20": [s20m, s20s],
             "published_stride20": [s20m, s20s], "gate_ok": True,
             "note": "hole filling is a no-op at 0.1 precision for heart 1",
         }
 
-    # ---- heart-2 T0: single-frame inference (unfilled) ----
+    # ---- 心2 T0: 单帧推理 (未填孔) ----
     print("[h2_T0] single-frame inference, unfilled ...", flush=True)
     M = infer_h2t0()
     h = json.load(open(os.path.join(H2ROOT, "文件头信息.json"),
@@ -143,7 +139,7 @@ def main():
         record(tag, ser, PUBLISHED[tag])
         del masks, ser
 
-    # decline: unfilled protocol = review_fullframe_decline.json protocol
+    # decline: 未填孔协议 = review_fullframe_decline.json 的协议
     res["decline"] = {
         "pmfr_full_frame_pct": -21.9, "ci95": [-22.4, -21.3],
         "t2_mean": 1028.0, "t5_mean": 948.8, "t6_mean": 803.1,
@@ -151,7 +147,8 @@ def main():
         "terminal_share_t2rel_pp": round(100 * (948.8 - 803.1) / 1028.0, 1),
         "midwindow_t2_t5_pct": round(100 * (948.8 / 1028.0 - 1), 1),
         "source": "review_fullframe_decline.json (identical session means "
-                  "at 0.1 precision)",
+                  "at 0.1 precision); area +-1 px endpoints recomputed "
+                  "full-frame in review_area_perturbation_fullframe.json"
     }
     dst = os.path.join(PURE, "review_table5_fullframe.json")
     json.dump(res, open(dst, "w", encoding="utf-8"),

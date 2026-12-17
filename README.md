@@ -137,6 +137,8 @@ these scripts; the archived JSONs are in `7_review_analyses/expected_outputs/`.
 | `review_weight_sensitivity.py` | Normalization-selection weight sensitivity over the 0-0.16 grid (raw cv/ncomp components dumped and re-scored offline) |
 | `review_sensitivity_fullframe.py` | Full-frame C1/C2/C3 candidate ranges (GPU re-inference, single-frame protocol) and +-1 px boundary perturbation |
 | `review_repeatability_fullframe.py` | Full-frame half-split repeatability RC95 of session means |
+| `review_area_perturbation_fullframe.py` | Full-frame +-1 px AREA perturbation (erode/dilate T2-T6 net change) |
+| `review_fullframe_decline.py` | Full-frame 44-Hz decline with the 12-block bootstrap that generates the -21.9% CI |
 | `h2t0_protocol_test.py` | Protocol diagnosis for the published heart-2 T0 value (documents the single-frame vs batch-8 inference difference) |
 | `figx_draft.py` / `fig11_cvr.py` | Regenerated Fig. 15 (fig10_longitudinal.pdf) and Fig. 17 (fig11_cvr.pdf) with full-frame session values |
 

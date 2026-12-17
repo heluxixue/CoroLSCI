@@ -51,21 +51,21 @@ def build_segment_stacks(start, n, segname):
         out[n] = (np.clip((f - lo) / (hi - lo), 0, 1) * 255).astype(np.uint8)
         out.flush()
         paths[mod] = os.path.join(OUT_DIR, f"reg_{segname}_{mod}_u8.npy")
-        print(f"  -> {os.path.basename(paths[mod])} ({n}+1帧)", flush=True)
+        print(f"  -> {os.path.basename(paths[mod])} ({n}+1 frames)", flush=True)
     return paths, ref_global
 
 
 def run(start, n, segname, config, workers):
-    print(f"\n{'='*60}\n配准 {segname} → 参考帧 (R-{config})\n{'='*60}", flush=True)
+    print(f"\n{'='*60}\nRegistration {segname} → reference frame (R-{config})\n{'='*60}", flush=True)
     t_all = time.time()
 
-    print("0. 归一化 u8 栈 (段 + 参考帧)", flush=True)
+    print("0. Normalized u8 stack (segment + reference frame)", flush=True)
     mod_paths, ref_global = build_segment_stacks(start, n, segname)
     loc_ref = n  # reference frame in segment stack tail
 
     cyc = np.load(os.path.join(EXE_DIR, f"{segname}_周期检测.npz"))
     bounds = cyc["bounds"].astype(np.int64)      # segment inside local frame no.
-    print(f"  参考帧: {ref_global}  周期数: {len(bounds)-1}", flush=True)
+    print(f"  Reference frame: {ref_global}  n_cycles: {len(bounds)-1}", flush=True)
 
     drift = np.load(os.path.join(SCRIPT_DIR, "DAT解析结果", "第0.5步_漂移检验",
                                  "漂移检验_统计量.npz"))
@@ -74,7 +74,7 @@ def run(start, n, segname, config, workers):
     I = np.load(mod_paths["I"], mmap_mode="r")
 
     # ============================================================
-    print("1. L1 全局平移 (每帧→参考, Intensity 驱动)", flush=True)
+    print("1. L1 global translation (each frame -> reference, Intensity driven)", flush=True)
     M_all = np.zeros((n, 2, 3), dtype=np.float32)
     n_accept = 0
     t0 = time.time()
@@ -85,11 +85,11 @@ def run(start, n, segname, config, workers):
         for loc, M, ok in pool.imap_unordered(_task_affine, range(n), chunksize=16):
             M_all[loc] = M
             n_accept += int(ok)
-    print(f"  {time.time()-t0:.0f}s  接受平移: {n_accept}/{n} ({n_accept/n*100:.1f}%)",
+    print(f"  {time.time()-t0:.0f}s  accepted translations: {n_accept}/{n} ({n_accept/n*100:.1f}%)",
           flush=True)
 
     # ============================================================
-    print("2. 周期锚点选择 (仿射校正后与参考帧 NCC 最高)", flush=True)
+    print("2. Cycle anchor selection (highest NCC vs reference frame after affine correction)", flush=True)
     ref_img = np.asarray(I[loc_ref]).astype(np.float32) / 255.0
     anchors = np.zeros(len(bounds) - 1, dtype=np.int64)
     for ci in range(len(bounds) - 1):
@@ -102,17 +102,17 @@ def run(start, n, segname, config, workers):
             if nc > best_ncc:
                 best_ncc, best_t = nc, t
         anchors[ci] = best_t
-    print(f"  锚点相位分布: {np.mean([(anchors[ci]-bounds[ci])/max(bounds[ci+1]-bounds[ci],1) for ci in range(len(anchors))]):.2f}",
+    print(f"  Anchor phase distribution: {np.mean([(anchors[ci]-bounds[ci])/max(bounds[ci+1]-bounds[ci],1) for ci in range(len(anchors))]):.2f}",
           flush=True)
 
     # ============================================================
     mods = CONFIG_MODS[config]
-    print(f"3. L2+L3 DIS 稠密光流 (模态: {mods})", flush=True)
+    print(f"3. L2+L3 DIS dense flow (modalities: {mods})", flush=True)
     mean_flow = np.zeros((n, H, W, 2), dtype=np.float32)
     F2_all = np.zeros((len(bounds) - 1, H, W, 2), dtype=np.float32)
 
     for mod in mods:
-        print(f"  --- 模态 {mod} ---", flush=True)
+        print(f"  --- modality {mod} ---", flush=True)
         temp_path = os.path.join(OUT_DIR, f"_temp_{segname}_{config}_{mod}.npy")
         temp = np.lib.format.open_memmap(temp_path, mode="w+",
                                          dtype=np.float16, shape=(n, H, W, 2))
@@ -124,16 +124,16 @@ def run(start, n, segname, config, workers):
                                               chunksize=1):
                 F2_all[ci] = f2
                 if (ci + 1) % 5 == 0:
-                    print(f"    周期 {ci+1}/{len(bounds)-1} | {time.time()-t0:.0f}s",
+                    print(f"    cycle {ci+1}/{len(bounds)-1} | {time.time()-t0:.0f}s",
                           flush=True)
         mean_flow += temp.astype(np.float32) / len(mods)
         del temp
         os.remove(temp_path)
     F2_all /= len(mods)
-    print(f"  DIS 完成 {time.time()-t_all:.0f}s", flush=True)
+    print(f"  DIS done in {time.time()-t_all:.0f}s", flush=True)
 
     # ============================================================
-    print("4. 场合成 (Φ = 仿射∘L3∘L2) 并保存", flush=True)
+    print("4. Field composition (Φ = affine∘L3∘L2) and save", flush=True)
     fields_path = os.path.join(OUT_DIR, f"fields_{segname}_{config}.npy")
     fields = np.lib.format.open_memmap(fields_path, mode="w+", dtype=np.float16,
                                        shape=(n, H, W, 2))
@@ -147,7 +147,7 @@ def run(start, n, segname, config, workers):
     fields.flush()
 
     # ============================================================
-    print("5. QC: warped-NCC / 周期闭合 / 折叠率", flush=True)
+    print("5. QC: warped-NCC / cycle closure / folding ratio", flush=True)
     rows = []
     for t in range(n):
         phi = fields[t].astype(np.float32)
@@ -189,9 +189,9 @@ def run(start, n, segname, config, workers):
             np.array([(s["frame"], s["mean_mag"], s["p99_mag"], s["fold_ratio"])
                       for s in stats]))
     print(f"  [QC] mean CC={cc_mean:.4f} (p05={qc['cc_p05']:.4f})  "
-          f"平均|Φ|={qc['flow_mean_mag']:.2f}px  折叠率={qc['fold_ratio_mean']*100:.2f}%  "
-          f"周期闭合={qc['closure_mean_px']:.2f}px", flush=True)
-    print(f"  全部: {time.time()-t_all:.0f}s -> {OUT_DIR}", flush=True)
+          f"mean|Φ|={qc['flow_mean_mag']:.2f}px  fold_ratio={qc['fold_ratio_mean']*100:.2f}%  "
+          f"cycle_closure={qc['closure_mean_px']:.2f}px", flush=True)
+    print(f"  Total: {time.time()-t_all:.0f}s -> {OUT_DIR}", flush=True)
     return qc
 
 

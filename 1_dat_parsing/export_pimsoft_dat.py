@@ -17,7 +17,7 @@ plt.rcParams["axes.unicode_minus"] = False
 
 
 # =========================
-# fixed config ：with after need when in
+# Fixed configuration: adjust as needed later
 # =========================
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DAT_FILE = os.path.join(
@@ -29,7 +29,7 @@ OUTPUT_DIR = os.path.join(SCRIPT_DIR, "DAT解析结果")
 # preview No. 30 s one frame 。
 PREVIEW_SECOND = 30.0
 
-# perfusion image display range ：only affects image slice and curve ，not save NPY count value 。
+# Perfusion display range: affects only the preview image and curve, not the saved NPY values.
 PERFUSION_DISPLAY_MIN = 0
 PERFUSION_DISPLAY_MAX = 1600.0
 
@@ -40,7 +40,7 @@ EXPORT_WHOLE_RECORDING = True
 SEGMENT_START_SECOND = 30.0
 SEGMENT_END_SECOND = 30.1
 
-# ROI use Python then ：[ point , point )， point in image left on 。
+# ROI uses Python slicing: [start, end); coordinates follow image (row, col).
 # when before default take image in 50×50 pixel ， preview image after again 。
 ROI_X_START = 249
 ROI_X_END = 299
@@ -74,7 +74,7 @@ def read_header(dat_path):
         raw_header = file.read(581)
 
     if len(raw_header) < 46:
-        raise ValueError("文件不足 46 字节，不是完整的 PIMSoft DAT 文件。")
+        "File is smaller than 46 bytes; not a complete PIMSoft DAT file."
 
     file_type = decode_fixed_string(raw_header[0:10])
     file_version = struct.unpack_from("<i", raw_header, 10)[0]
@@ -84,15 +84,15 @@ def read_header(dat_path):
     image_width, image_height = struct.unpack_from("<ii", raw_header, 38)
 
     if file_type.strip() != "PSI":
-        raise ValueError(f"文件类型为 {file_type!r}，不是 PSI 二进制文件。")
+        f"File type {file_type!r} is not a PSI binary file."
     if file_version not in (1, 2, 3):
-        raise ValueError(f"暂不支持文件版本 {file_version}。")
+        f"File version {file_version} is not supported yet."
     if not total_image_count_float.is_integer():
-        raise ValueError("文件头中的图像数量不是整数。")
+        "Image count in the header is not an integer."
 
     total_image_count = int(total_image_count_float)
     if total_image_count % 2 != 0:
-        raise ValueError("图像总数必须为偶数，因为每帧包含方差和光强两幅图。")
+        "Total image count must be even: each frame contains one variance and one intensity image."
 
     frame_count = total_image_count // 2
     pixel_count = image_width * image_height
@@ -159,19 +159,19 @@ def read_header(dat_path):
     header["frame_rate_hz"] = determine_frame_rate(header)
 
     if not header["file_size_matches_specification"]:
-        # file can by truncate （ in or not ），by data amount new estimate frame count 。
+        # The file may be truncated; re-estimate the frame count from the actual data volume.
         # variance region and region each frame_count * pixel_count * 8 node ，two same when 。
         data_bytes = file_size - header["variance_offset_bytes"]
         actual_frame_count = data_bytes // (pixel_count * 8 * 2)
         actual_total_images = actual_frame_count * 2
         if actual_frame_count == 0:
             raise ValueError(
-                "文件中没有足够的图像数据，可能严重损坏。"
+                "Not enough image data in the file; it may be severely corrupted."
             )
         print(
-            f"[WARNING] 文件大小与规范不一致（实际 {file_size}，预期 {expected_file_size}）。\n"
-            f"  可能是录制中断或文件拷贝不完整。\n"
-            f"  头部声称 {frame_count} 帧，按实际数据量修正为 {actual_frame_count} 帧。"
+            f"[WARNING] File size differs from specification (actual {file_size}, expected {expected_file_size}).\n"
+            "  The recording may have been interrupted or the file copy is incomplete.\n"
+            f"  Header claims {frame_count} frames; corrected to {actual_frame_count} frames from the actual data volume."
         )
         header["frame_count"] = actual_frame_count
         header["total_image_count"] = actual_total_images
@@ -203,7 +203,7 @@ def determine_frame_rate(header):
     if duration > 0 and frame_count > 1:
         return (frame_count - 1) / duration
 
-    raise ValueError("无法从文件头确定帧率。")
+    "Cannot determine frame rate from the file header."
 
 
 def open_raw_data_maps(dat_path, header):
@@ -231,7 +231,7 @@ def get_frame(raw_map, frame_index, header):
     """by frame no. read image ，and set file still as height ×width matrix 。"""
     if frame_index < 0 or frame_index >= header["frame_count"]:
         raise IndexError(
-            f"帧号 {frame_index} 超出范围 0~{header['frame_count'] - 1}。"
+            f"Frame index {frame_index} out of range 0~{header['frame_count'] - 1}."
         )
 
     pixel_count = header["pixel_count_per_frame"]
@@ -285,7 +285,7 @@ def calculate_perfusion(variance, intensity, coherence_factor, signal_gain):
 def second_to_frame_range(start_second, end_second, header):
     """set s count region between as left right frame no. region between 。"""
     if start_second < 0 or end_second <= start_second:
-        raise ValueError("时间区间必须满足 0 <= 开始时间 < 结束时间。")
+        "Time interval must satisfy 0 <= start < end."
 
     frame_rate = header["frame_rate_hz"]
     start_frame = int(np.floor(start_second * frame_rate))
@@ -294,7 +294,7 @@ def second_to_frame_range(start_second, end_second, header):
     end_frame = max(0, min(end_frame, header["frame_count"]))
 
     if start_frame >= end_frame:
-        raise ValueError("所选时间区间内没有可导出的帧。")
+        "No frames in the selected time interval."
 
     return start_frame, end_frame
 
@@ -325,12 +325,12 @@ def save_preview(
     os.makedirs(output_dir, exist_ok=True)
 
     display_items = [
-        ("原始方差 Variance", variance_frame, "coolwarm", None, None),
-        ("原始光强 Intensity", intensity_frame, "gray", None, None),
-        ("散斑对比度 Contrast", contrast_frame, "coolwarm", None, None),
+        ("Raw variance", variance_frame, "coolwarm", None, None),
+        ("Raw intensity", intensity_frame, "gray", None, None),
+        ("Speckle contrast", contrast_frame, "coolwarm", None, None),
         (
-            f"灌注量 Perfusion（色条 {PERFUSION_DISPLAY_MIN:g}~"
-            f"{PERFUSION_DISPLAY_MAX:g}）",
+            f"Perfusion (colorbar {PERFUSION_DISPLAY_MIN:g}~{PERFUSION_DISPLAY_MAX:g})",
+            f"{PERFUSION_DISPLAY_MAX:g})",
             perfusion_frame,
             "turbo",
             PERFUSION_DISPLAY_MIN,
@@ -356,8 +356,8 @@ def save_preview(
             origin="upper",
         )
         axis.set_title(title)
-        axis.set_xlabel("X（列）")
-        axis.set_ylabel("Y（行）")
+        axis.set_xlabel("X (column)")
+        axis.set_ylabel("Y (row)")
         axis.add_patch(
             Rectangle(
                 (ROI_X_START, ROI_Y_START),
@@ -379,7 +379,7 @@ def save_preview(
 
     time_second = frame_index / header["frame_rate_hz"]
     figure.suptitle(
-        f"第 {frame_index} 帧，时间约 {time_second:.3f} 秒",
+        f"Frame {frame_index}, t ~= {time_second:.3f} s",
         fontsize=15,
     )
     preview_path = os.path.join(
@@ -467,7 +467,7 @@ def export_segment(
 
         completed_count = output_index + 1
         if completed_count % 100 == 0 or completed_count == frame_count:
-            print(f"NPY 导出进度：{completed_count}/{frame_count} 帧")
+            f"NPY export progress: {completed_count}/{frame_count} frames"
 
     variance_output.flush()
     intensity_output.flush()
@@ -524,8 +524,8 @@ def check_export_disk_space(output_dir, frame_count, header):
         required_gb = required_bytes / 1_000_000_000
         free_gb = free_bytes / 1_000_000_000
         raise OSError(
-            f"整段导出约需 {required_gb:.2f} GB，"
-            f"当前磁盘仅剩 {free_gb:.2f} GB。"
+            f"Full export needs about {required_gb:.2f} GB, "
+            f"only {free_gb:.2f} GB free on disk."
         )
 
     return required_bytes, free_bytes
@@ -539,8 +539,8 @@ def validate_roi(header):
     )
     if not valid:
         raise ValueError(
-            "ROI 超出图像范围；"
-            f"图像宽高为 {header['image_width']}×{header['image_height']}。"
+            "ROI exceeds the image bounds; "
+            f"image is {header['image_width']}x{header['image_height']}."
         )
 
 
@@ -615,17 +615,17 @@ def export_roi_curve(
 
     figure, axes = plt.subplots(2, 1, figsize=(12, 7), sharex=True, constrained_layout=True)
     axes[0].plot(times, mean_intensities, linewidth=1.0, color="#333333")
-    axes[0].set_ylabel("ROI 平均光强")
+    axes[0].set_ylabel("ROI mean intensity")
     axes[0].grid(alpha=0.25)
 
     axes[1].plot(times, perfusions, linewidth=1.0, color="#d62728")
-    axes[1].set_xlabel("时间（秒）")
-    axes[1].set_ylabel("ROI 灌注量")
+    axes[1].set_xlabel("Time (s)")
+    axes[1].set_ylabel("ROI perfusion")
     axes[1].set_ylim(PERFUSION_DISPLAY_MIN, PERFUSION_DISPLAY_MAX)
     axes[1].grid(alpha=0.25)
 
     figure.suptitle(
-        "中央 ROI 全程曲线\n"
+        "Central-ROI full-run curve\n"
         f"X=[{ROI_X_START}, {ROI_X_END})，Y=[{ROI_Y_START}, {ROI_Y_END})"
     )
     curve_path = os.path.join(output_dir, "中央ROI_全程曲线.png")
@@ -729,9 +729,9 @@ def main():
             header,
         )
         print(
-            f"准备导出整段四类 NPY 数据，预计占用 "
+            f"Preparing to export the full four-modality NPY data, estimated usage "
             f"{required_bytes / 1_000_000_000:.2f} GB，"
-            f"当前可用 {free_bytes / 1_000_000_000:.2f} GB。"
+            f"currently available: {free_bytes / 1_000_000_000:.2f} GB."
         )
         whole_recording_dir = export_segment(
             OUTPUT_DIR,
@@ -753,22 +753,22 @@ def main():
             header,
         )
 
-    print("解析完成。")
-    print(f"文件版本：v{header['file_version']}")
+    print("Parsing complete.")
+    f"File version: v{header['file_version']}"
     print(
-        f"尺寸：{header['image_height']}×{header['image_width']}，"
-        f"帧数：{header['frame_count']}，"
-        f"帧率：{header['frame_rate_hz']:.3f} Hz"
+        f"Size: {header['image_height']}x{header['image_width']}, "
+        f"Frames: {header['frame_count']}, "
+        f"Frame rate: {header['frame_rate_hz']:.3f} Hz"
     )
-    print(f"文件头：{header_path}")
-    print(f"预览图：{preview_path}")
+    f"Header: {header_path}"
+    f"Preview: {preview_path}"
     if segment_dir:
-        print(f"分割片段：{segment_dir}")
+        f"Segments: {segment_dir}"
     if whole_recording_dir:
-        print(f"整段 NPY 数据：{whole_recording_dir}")
+        f"Full NPY data: {whole_recording_dir}"
     if roi_outputs:
-        print(f"ROI 数据：{roi_outputs[0]}")
-        print(f"ROI 曲线：{roi_outputs[1]}")
+        f"ROI data: {roi_outputs[0]}"
+        f"ROI curve: {roi_outputs[1]}"
 
 
 if __name__ == "__main__":

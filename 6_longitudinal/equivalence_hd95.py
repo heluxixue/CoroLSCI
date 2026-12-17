@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""equivalence_hd95.py — 审稿 §4.4/§4.3.5 补强
-1) 面积净变化的两阶段块汇总自助 (90% CI, TOST 等效检验用)
-2) 20 帧三方集: HD95 (算法 vs 两专家; 专家间) + 细/粗血管分层 Dice
-输出: equivalence_hd95.json
+"""equivalence_hd95.py -- review §4.4/§4.3.5 reinforcement
+1) Two-stage block-summary bootstrap of the net area change (90% CI, for the TOST equivalence test)
+2) 20-frame three-way set: HD95 (algorithm vs both experts; expert-vs-expert) + thin/thick vessel stratified Dice
+Output: equivalence_hd95.json
 """
 import csv
 import json
@@ -24,7 +24,7 @@ ROOT = r"D:\Project\CC_Project\激光散斑心脏1和心脏2新增数据\解析�
 OUT = r"D:\Project\CC_Project\激光散斑pure\equivalence_hd95.json"
 FPS = 44.0
 
-# ---------- 1) 面积等效: 块汇总自助 90% CI ----------
+# ---------- 1) Area equivalence: block-summary bootstrap 90% CI ----------
 def area_series(rec):
     rows = list(csv.DictReader(open(os.path.join(rec, "指标_全帧.csv"), encoding="utf-8")))
     return np.array([float(r["area_mm2"]) for r in rows])
@@ -33,7 +33,7 @@ series = {}
 for tag, src in [("T3", "zhuxin1_4_20260709-7use"), ("T4", "zhuxin1_5_20260709-10"),
                  ("T5", "zhuxin1_6_20260709-12"), ("T6", "zhuxin1_7_20260709-13")]:
     series[tag] = area_series(os.path.join(ROOT, src))
-# T2 原始: 存档 CSV 像素面积 × res²
+# T2 original: archived CSV pixel area × res²
 rows = list(csv.DictReader(open(
     r"D:\Project\CC_Project\激光散斑pure\DAT解析结果\第三版执行\60s统一结果\冠脉分析_指标_原始灌注.csv",
     encoding="utf-8-sig")))
@@ -52,9 +52,9 @@ net_point = round(100 * (series["T2"].mean() - series["T6"].mean()) / series["T2
 equiv = {"area_net_change_pct": net_point, "CI90": ci90,
          "margin_pct": 5.0,
          "equivalent": bool(ci90[0] > -5.0 and ci90[1] < 5.0)}
-print("面积等效 (TOST 口径):", equiv)
+print("area equivalence (TOST convention):", equiv)
 
-# ---------- 2) 20 帧三方: HD95 + 细/粗分层 ----------
+# ---------- 2) 20-frame three-way: HD95 + thin/thick stratification ----------
 FRAMES = [1475,1507,1530,1649,1689,1732,1800,1848,1882,1919,2045,2050,2112,2120,2129,2157,2214,2478,2554,2634]
 E1 = r"D:\Project\CC_Project\激光散斑pure\DAT解析结果\专家1对猪心1随机挑选20帧图像的标注\SegmentationClass"
 E2 = r"D:\Project\CC_Project\激光散斑pure\DAT解析结果\第二专家20帧对应的标注\SegmentationClass"
@@ -79,7 +79,7 @@ def hd95(a, b):
     return float(max(ia[int(0.95 * len(ia)) - 1], ib[int(0.95 * len(ib)) - 1]))
 
 def strat_dice(pred, gt, consensus):
-    """按共识骨架距离分层: 距骨架>6px 的共识像素区为粗干, 其余为细支"""
+    """Stratify by distance to the consensus skeleton: consensus pixels >6px from the skeleton are thick trunks, the rest are thin branches"""
     sk = skeletonize(consensus)
     d = distance_transform_edt(~sk)
     thin = consensus & (d > 6)
@@ -92,8 +92,8 @@ def strat_dice(pred, gt, consensus):
         inter = float((pred & reg).sum())
         gt_r = float((gt & reg).sum())
         out[nm] = round(2 * inter / (float((pred & consensus).sum()) + float((gt & consensus).sum()))
-                        * 1.0, 4)  # 占位, 下方换真算
-        # 真算: 区域内两集 Dice
+                        * 1.0, 4)  # placeholder, replaced by the real computation below
+        # real computation: Dice of the two sets within the region
         p_in = pred & reg
         g_in = gt & reg
         s = p_in.sum() + g_in.sum()
@@ -132,7 +132,7 @@ res3 = {
         "thin_vessels_algo_E2": ms(thin_ae2), "thick_vessels_algo_E2": ms(thick_ae2)},
 }
 print("HD95(px):", json.dumps(res3["HD95_px"], ensure_ascii=False))
-print("分层 Dice:", json.dumps(res3["stratified_dice"], ensure_ascii=False))
+print("stratified Dice:", json.dumps(res3["stratified_dice"], ensure_ascii=False))
 json.dump({"equivalence": equiv, "metrics": res3},
           open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print("->", OUT)

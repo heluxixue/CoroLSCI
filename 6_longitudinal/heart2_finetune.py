@@ -38,7 +38,7 @@ H_RAW, W_RAW = 638, 528
 
 
 def p1p99(frame):
-    """原始强度 -> [0,1] (与第一颗心训练输入/显示变换一致)"""
+    """Raw intensity -> [0,1] (same input/display transform as first-heart training)"""
     fin = np.isfinite(frame)
     lo, hi = np.percentile(frame[fin], [1, 99])
     return np.clip((frame - lo) / (hi - lo + 1e-9), 0, 1)
@@ -61,7 +61,7 @@ class SegDataset(Dataset):
 
 
 def predict(model, x, dev):
-    """x: (3,H,W) 0-1 -> pad 656x560 -> 裁回原始尺寸的概率图"""
+    """x: (3,H,W) 0-1 -> pad 656x560 -> probability map cropped back to the original size"""
     import torch.nn.functional as F
     xp = F.pad(x, (0, PAD_W - W_RAW, 0, PAD_H - H_RAW))
     with torch.no_grad(), torch.amp.autocast("cuda"):
@@ -90,10 +90,10 @@ def main():
     np.random.seed(SEED)
     os.makedirs(OUT_DIR, exist_ok=True)
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"设备 {dev} | finetune ResUNet-I (heart2)", flush=True)
+    print(f"device {dev} | finetune ResUNet-I (heart2)", flush=True)
     t0 = time.time()
 
-    # ---- 1. 构建 40 帧数据集 (p1-p99 强度 + VOC mask) ----
+    # ---- 1. Build the 40-frame dataset (p1-p99 intensity + VOC mask) ----
     names = sorted(f for f in os.listdir(MASK_DIR) if f.endswith(".png"))
     frame_ids = [int(n.split("_")[1].split(".")[0]) for n in names]
     assert len(names) == 40
@@ -105,10 +105,10 @@ def main():
         images[i, 0] = images[i, 1] = images[i, 2] = f
         m = np.array(Image.open(os.path.join(MASK_DIR, n)))
         masks[i] = ((m > 0) if m.ndim == 2 else (m.sum(-1) > 0)).astype(np.uint8)
-    print(f"数据: 40 帧 p1-p99 归一化 | mask 前景均值 "
+    print(f"data: 40 frames p1-p99 normalized | mask foreground mean "
           f"{masks.sum(axis=(1,2)).mean():.0f}px", flush=True)
 
-    # ---- 2. 固定划分 30/10 ----
+    # ---- 2. Fixed 30/10 split ----
     rng = np.random.RandomState(SEED)
     perm = rng.permutation(40)
     tr_idx, va_idx = perm[:30], perm[30:]
@@ -117,7 +117,7 @@ def main():
              "val": [frame_ids[i] for i in va_idx]}
     with open(os.path.join(OUT_DIR, "split.json"), "w", encoding="utf-8") as f:
         json.dump(split, f, indent=2)
-    print(f"划分: train={len(tr_idx)} val={len(va_idx)} (val 帧: {split['val']})",
+    print(f"split: train={len(tr_idx)} val={len(va_idx)} (val frames: {split['val']})",
           flush=True)
     tr_ds = SegDataset(images, masks, tr_idx)
     va_ds = SegDataset(images, masks, va_idx)
@@ -125,15 +125,15 @@ def main():
                            num_workers=0, drop_last=True, pin_memory=True)
     va_loader = DataLoader(va_ds, batch_size=4, shuffle=False, num_workers=0)
 
-    # ---- 3. zero-shot: 第一颗心权重直接推理 ----
+    # ---- 3. zero-shot: direct inference with first-heart weights ----
     model = ResUNet().to(dev)
     model.load_state_dict(torch.load(PRETRAINED))
     model.eval()
     zs_all = eval_frames(model, images, masks, dev)
     zs_val = [zs_all[i] for i in va_idx]
-    print(f"\n[zero-shot] 全40帧  Dice={agg(zs_all)['dice']:.4f}±{agg(zs_all)['dice_std']:.4f}"
+    print(f"\n[zero-shot] all 40 frames  Dice={agg(zs_all)['dice']:.4f}±{agg(zs_all)['dice_std']:.4f}"
           f"  clDice={agg(zs_all)['cldice']:.4f}  HD95={agg(zs_all)['hd95']:.2f}", flush=True)
-    print(f"[zero-shot] val10帧 Dice={agg(zs_val)['dice']:.4f}  "
+    print(f"[zero-shot] val 10 frames Dice={agg(zs_val)['dice']:.4f}  "
           f"clDice={agg(zs_val)['cldice']:.4f}", flush=True)
 
     # ---- 4. finetune ----
@@ -159,8 +159,8 @@ def main():
         return float(np.mean(ds)), float(np.mean(cs))
 
     log_rows, best_score, best_epoch, patience = [], -1.0, 0, 0
-    print(f"\n训练: epochs={EPOCHS} batch={BATCH} lr={LR} "
-          f"(从 seg_I_seed0.pt 初始化)", flush=True)
+    print(f"\ntraining: epochs={EPOCHS} batch={BATCH} lr={LR} "
+          f"(initialized from seg_I_seed0.pt)", flush=True)
     for ep in range(EPOCHS):
         model.train()
         losses = []
@@ -192,7 +192,7 @@ def main():
                   f" valCl {v_cl:.4f} | best {best_score:.4f}@{best_epoch} | "
                   f"{time.time()-t0:.0f}s", flush=True)
         if patience >= 60:
-            print(f"  早停 @ ep{ep}", flush=True)
+            print(f"  early stop @ ep{ep}", flush=True)
             break
 
     with open(os.path.join(OUT_DIR, "训练曲线.csv"), "w", newline="",
@@ -201,7 +201,7 @@ def main():
         w.writeheader()
         w.writerows(log_rows)
 
-    # ---- 5. 最终评估: finetune best vs zero-shot ----
+    # ---- 5. Final evaluation: finetuned best vs zero-shot ----
     model.load_state_dict(torch.load(os.path.join(OUT_DIR, "seg_I_heart2.pt")))
     model.eval()
     ft_val = [eval_frames(model, images, masks, dev)[i] for i in va_idx]
@@ -224,7 +224,7 @@ def main():
     with open(os.path.join(OUT_DIR, "评估.json"), "w", encoding="utf-8") as f:
         json.dump(res, f, indent=2, ensure_ascii=False)
 
-    print(f"\n===== 结果汇总 =====")
+    print(f"\n===== Summary =====")
     print(f"zero-shot  val10: Dice={res['zero_shot_val10']['dice']:.4f}  "
           f"clDice={res['zero_shot_val10']['cldice']:.4f}")
     print(f"finetuned  val10: Dice={res['finetuned_val10']['dice']:.4f}±"
@@ -233,7 +233,7 @@ def main():
           f"HD95={res['finetuned_val10']['hd95']:.2f}")
     print(f"zero-shot  all40: Dice={res['zero_shot_all40']['dice']:.4f}")
     print(f"finetuned  all40: Dice={res['finetuned_all40']['dice']:.4f}")
-    print(f"best epoch {best_epoch} | 总耗时 {time.time()-t0:.0f}s")
+    print(f"best epoch {best_epoch} | total time {time.time()-t0:.0f}s")
     print(f"-> {OUT_DIR}")
 
 

@@ -54,7 +54,7 @@ def session_metrics(model, dev, rec_dir):
             if c.sum() <= 10:
                 out |= c
         return out
-    for t in range(0, n, 5):   # 每5帧采样: 面积
+    for t in range(0, n, 5):   # sample every 5 frames: area
         img = np.asarray(I[t], dtype=np.float64)
         fin = np.isfinite(img)
         lo, hi = np.percentile(img[fin], [1, 99])
@@ -100,7 +100,7 @@ def main():
                   f"({time.time()-t0:.0f}s)", flush=True)
         del m
         torch.cuda.empty_cache()
-    # seed0 基准 (来自主表)
+    # seed0 baseline (from the main table)
     base = {"T3": (542.3, 1010.6), "T4": (554.6, 967.7),
             "T5": (551.0, 975.0), "T6": (534.4, 806.8)}
     summary = {}

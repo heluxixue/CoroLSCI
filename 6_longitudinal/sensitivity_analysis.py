@@ -44,7 +44,7 @@ def p_mfr_from(I, V, m, gain, coh):
 
 
 def session_samples(rec_dir, model, dev, anchor_T2, anchor_H2):
-    """返回三候选下每20帧的 P_mfr 样本 + 背景参照 + 亮度"""
+    """Return per-20-frame P_mfr samples under the three candidates + background reference + brightness"""
     h = json.load(open(os.path.join(rec_dir, "文件头信息.json"), encoding="utf-8"))
     gain, coh = h["signal_gain"], h["coherence_factor"]
     I = np.load(os.path.join(rec_dir, "光强_intensity.npy"), mmap_mode="r")
@@ -76,7 +76,7 @@ def session_samples(rec_dir, model, dev, anchor_T2, anchor_H2):
                 out[tag].append(p_mfr_from(img, var, m, gain, coh))
                 if tag == "C1" or True:
                     pass
-        # 背景参照: 用当前主候选(存档掩膜) 的掩膜取血管, 环带取背景
+        # Background reference: vessels from the current main candidate (archived mask), background from a dilated ring
         m0 = np.load(os.path.join(rec_dir, "masks", f"{t:05d}.npy")) > 0
         if m0.any():
             import cv2
@@ -95,7 +95,7 @@ def session_samples(rec_dir, model, dev, anchor_T2, anchor_H2):
 def main():
     dev = torch.device("cuda")
     t0 = time.time()
-    # 锚范围
+    # Anchor ranges
     I_h1 = np.load(r"D:\Project\CC_Project\激光散斑pure\DAT解析结果\整段数据_2641帧\光强_intensity.npy", mmap_mode="r")
     s1 = np.asarray(I_h1[::100]).ravel(); s1 = s1[np.isfinite(s1)]
     A_T2 = (float(np.percentile(s1, 1)), float(np.percentile(s1, 99)))
@@ -112,7 +112,7 @@ def main():
         return models[kind]
 
     results = {}
-    # ---- T2 特例: 原始记录, C2=C3=自身全局范围; C1 用既有值 ----
+    # ---- T2 special case: original record, C2=C3=own global range; C1 uses the existing value ----
     h1 = json.load(open(r"D:\Project\CC_Project\激光散斑pure\DAT解析结果\文件头信息.json", encoding="utf-8"))
     I_h1f = np.load(r"D:\Project\CC_Project\激光散斑pure\DAT解析结果\整段数据_2641帧\光强_intensity.npy", mmap_mode="r")
     V_h1f = np.load(r"D:\Project\CC_Project\激光散斑pure\DAT解析结果\整段数据_2641帧\方差_variance.npy", mmap_mode="r")
@@ -133,7 +133,7 @@ def main():
     results["T2"] = {"C1": 1033.9, "C2": round(float(np.mean(c2v)), 1),
                      "C3": round(float(np.mean(c2v)), 1), "n_samples": len(c2v),
                      "brightness_p25_mean": None}
-    print(f"T2: C2=C3={np.mean(c2v):.1f} (C1=1033.9 既有)", flush=True)
+    print(f"T2: C2=C3={np.mean(c2v):.1f} (C1=1033.9 existing)", flush=True)
 
     for tag, src in SESS:
         if src is None:
@@ -149,16 +149,16 @@ def main():
               f"bgRatio={np.mean(r['bg_ratio']):.4f} bright={np.mean(r['brightness_p25']):.0f} "
               f"({time.time()-t0:.0f}s)", flush=True)
 
-    # 纵向稳健性: 三候选下 T2-T6 降幅
+    # Longitudinal robustness: T2-T6 decline under the three candidates
     robust = {}
     for cand in ("C1", "C2", "C3"):
         ys = [results[t][cand] for t in ("T2", "T3", "T4", "T5", "T6")]
         robust[cand] = round(100 * (ys[0] - ys[-1]) / ys[0], 1)
-    # 背景参照比趋势 T3-T6
+    # Background-reference ratio trend T3-T6
     bg = [results[t]["bg_ratio"] for t in ("T3", "T4", "T5", "T6")]
     robust["bg_ratio_T3_to_T6_pct"] = round(100 * (bg[-1] - bg[0]) / bg[0], 1)
     results["_longitudinal_robustness_pct"] = robust
-    print("降幅稳健性(%):", robust)
+    print("decline robustness (%):", robust)
 
     json.dump(results, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"-> {OUT} ({time.time()-t0:.0f}s)")

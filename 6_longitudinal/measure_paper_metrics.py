@@ -48,7 +48,7 @@ def params_m(model):
 
 
 def attach_flop_hooks(model):
-    """前向钩子按实际输出形状累计 MAC; FLOPs = 2×MAC (thop 口径, 偏置忽略)。"""
+    """Forward hooks accumulate MACs from the actual output shapes; FLOPs = 2×MAC (thop convention, bias ignored)."""
     stats = {"macs": 0}
     handles = []
 
@@ -76,7 +76,7 @@ def attach_flop_hooks(model):
 
 
 def timed_bench(fn, n_warm=3, n_rep=20):
-    """与 paper_seg_benchmark.timed 完全同口径: time.time 均值。"""
+    """Exactly the same convention as paper_seg_benchmark.timed: time.time mean."""
     for _ in range(n_warm):
         fn()
     if DEV == "cuda":
@@ -90,7 +90,7 @@ def timed_bench(fn, n_warm=3, n_rep=20):
 
 
 def timed_pc(fn, n_warm=3, n_rep=20):
-    """perf_counter 均值/中位 (参考口径)。"""
+    """perf_counter mean/median (reference convention)."""
     for _ in range(n_warm):
         fn()
     if DEV == "cuda":
@@ -104,7 +104,7 @@ def timed_pc(fn, n_warm=3, n_rep=20):
 
 
 def measure_model(name, model, ckpt, make_input, n_warm=3, n_rep=20):
-    """顺序: 载权重 → 参数 → 推理计时(无钩子) → 单次前向 FLOPs+峰值显存。"""
+    """Order: load weights → params → inference timing (no hooks) → single forward FLOPs + peak memory."""
     if ckpt is not None:
         model.load_state_dict(torch.load(ckpt))
     model.eval().to(DEV)
@@ -146,7 +146,7 @@ def main():
     print(f"device: {DEV} ({results['gpu']}), torch {results['torch']}, "
           f"cudnn.allow_tf32={results['tf32_cudnn']}")
 
-    print("\n[1] 基准网络: 参数量 / FLOPs / 推理耗时 (benchmark 同口径)")
+    print("\n[1] Baseline networks: params / FLOPs / inference time (benchmark convention)")
     x2d = lambda: torch.zeros(1, 3, PAD_H, PAD_W, device=DEV)              # noqa: E731
     x3d = lambda: torch.zeros(1, 3, 3, H4, W4, device=DEV)                 # noqa: E731
 
@@ -157,7 +157,7 @@ def main():
     measure_model("3D self-supervised", ResUNet3D(base=32),
                   os.path.join(OUT60, "seg3d_selfsup_best.pth"), x3d)
 
-    # Flow Matching: 每帧 = 10 步积分 (FLOPs/耗时均按整帧口径)
+    # Flow Matching: per frame = 10 integration steps (FLOPs/timing both per full frame)
     mcl = CenterlineFlowNet(base=16)
     mcl.load_state_dict(torch.load(os.path.join(OUT60, "flowmatch_cl_best.pth")))
     mcl.eval().to(DEV)
@@ -189,7 +189,7 @@ def main():
     if DEV == "cuda":
         torch.cuda.empty_cache()
 
-    # Gated fusion (消融臂): 仅参数量 + FLOPs
+    # Gated fusion (ablation arm): params + FLOPs only
     mg = GatedFusionNet(base=32).eval().to(DEV)
     with torch.no_grad():
         stats, handles = attach_flop_hooks(mg)
@@ -208,8 +208,8 @@ def main():
     if DEV == "cuda":
         torch.cuda.empty_cache()
 
-    # ---- 2. 解码器 ----
-    print("\n[2] 解码器: 原始 .dat 逐帧解析")
+    # ---- 2. Decoder ----
+    print("\n[2] Decoder: raw .dat per-frame decoding")
     header = dec.read_header(DAT)
     vmap, imap = dec.open_raw_data_maps(DAT, header)
     n_px = header["pixel_count_per_frame"]
@@ -222,7 +222,7 @@ def main():
         p = dec.calculate_perfusion(vf, inf_, cf_, sg_)
         return p
 
-    # (a) 热缓存纯计算: 先整段预读一遍, 再对同段计时
+    # (a) Hot-cache pure computation: pre-read the whole range once, then time the same range
     hot = list(range(1050, 1250))
     for i in hot:
         decode_one(i)
@@ -233,7 +233,7 @@ def main():
         ts.append(time.perf_counter() - t0)
     hot_ms = float(np.mean(ts) * 1000)
 
-    # 纯读取分量 (memmap 拷贝, 不计算 C/P)
+    # Pure read component (memmap copy, no C/P computation)
     ts = []
     for i in hot:
         t0 = time.perf_counter()
@@ -242,7 +242,7 @@ def main():
         ts.append(time.perf_counter() - t0)
     copy_ms = float(np.mean(ts) * 1000)
 
-    # (b) 冷顺序流式读: 全新区间, 单次通过 (含磁盘)
+    # (b) Cold sequential streaming read: fresh range, single pass (incl. disk)
     cold = list(range(1500, 1700))
     ts = []
     for i in cold:
@@ -251,7 +251,7 @@ def main():
         ts.append(time.perf_counter() - t0)
     cold_ms = float(np.mean(ts) * 1000)
 
-    # (c) 批量解码: 一次读连续 N 帧, 向量化计算 C/P
+    # (c) Batched decoding: read N consecutive frames at once, vectorized C/P
     NB = 100
     b0 = 1750
     vblk = np.asarray(vmap[b0 * n_px:(b0 + NB) * n_px]).reshape(NB, H, W, order="F")
@@ -280,35 +280,35 @@ def main():
         "MB_per_frame": round(2 * H * W * 8 / 1e6, 2),
         "MBs_at_44fps": round(2 * H * W * 8 * 44 / 1e6, 1),
     }
-    print(f"  热缓存纯计算: {hot_ms:.2f} ms/帧 (其中纯拷贝 {copy_ms:.2f} ms)"
-          f" -> 计算可支撑 {1000 / hot_ms:.0f} fps")
-    print(f"  冷顺序流式读: {cold_ms:.2f} ms/帧 (含磁盘, 单次通过)")
-    print(f"  批量解码(100帧向量化): {batch_ms:.2f} ms/帧 -> {1000 / batch_ms:.0f} fps")
-    print(f"  每帧 {mp_per_frame:.3f} MP (4 图); 原始流 {2 * H * W * 8 / 1e6:.2f} MB/帧"
+    print(f"  hot-cache pure computation: {hot_ms:.2f} ms/frame (copy-only {copy_ms:.2f} ms)"
+          f" -> supports {1000 / hot_ms:.0f} fps")
+    print(f"  cold sequential streaming read: {cold_ms:.2f} ms/frame (incl. disk, single pass)")
+    print(f"  batched decoding (100-frame vectorized): {batch_ms:.2f} ms/frame -> {1000 / batch_ms:.0f} fps")
+    print(f"  per frame {mp_per_frame:.3f} MP (4 images); raw stream {2 * H * W * 8 / 1e6:.2f} MB/frame"
           f" = {2 * H * W * 8 * 44 / 1e6:.0f} MB/s @44fps")
 
-    # ---- 3. 指标计算逐帧耗时 (真实掩膜 + 真实灌注帧, 帧 170) ----
-    print("\n[3] 指标计算: 真实掩膜 (帧 170, 647×549)")
+    # ---- 3. Per-frame indicator timing (real mask + real perfusion frame, frame 170) ----
+    print("\n[3] Indicator computation: real mask (frame 170, 647×549)")
     mask = np.load(os.path.join(EXE, "segmentation_0-10s", "masks_raw",
                                 "00170.npy")) > 0
     pf_frame = decode_one(170)
 
     ms, _ = timed_pc(lambda: fill_small_holes(mask), n_warm=3, n_rep=20)
     results["indicators"] = {"fill_ms": round(ms, 2)}
-    print(f"  <=10px 填孔: {ms:.2f} ms")
+    print(f"  <=10px hole filling: {ms:.2f} ms")
 
     ms, _ = timed_pc(lambda: compute_structural_metrics(mask), n_warm=3, n_rep=20)
     results["indicators"]["structural_ms"] = round(ms, 2)
-    print(f"  骨架+距离变换+分支 (结构指标): {ms:.2f} ms")
+    print(f"  skeleton + distance transform + branch points (structural indicators): {ms:.2f} ms")
 
     ms, _ = timed_pc(lambda: float(pf_frame[mask].mean()), n_warm=3, n_rep=20)
     results["indicators"]["perfusion_mean_ms"] = round(ms, 3)
-    print(f"  掩膜均值灌注 (功能指标): {ms:.3f} ms")
+    print(f"  masked mean perfusion (functional indicator): {ms:.3f} ms")
 
     pp_ms = (results["indicators"]["fill_ms"]
              + results["indicators"]["structural_ms"])
     results["indicators"]["postprocess_total_ms"] = round(pp_ms, 2)
-    print(f"  掩膜后处理合计: {pp_ms:.2f} ms/帧")
+    print(f"  mask post-processing total: {pp_ms:.2f} ms/frame")
 
     out = os.path.join(SRC, "paper_metrics_results.json")
     with open(out, "w", encoding="utf-8") as f:

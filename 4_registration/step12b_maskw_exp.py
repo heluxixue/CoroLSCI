@@ -124,7 +124,7 @@ def build_soft_masks(start, n, segname, ref_global, loc_ref):
 
 
 def run(start, n, segname, config, workers, reg_stack=None):
-    print(f"\n{'='*60}\n受控实验 mask加权DIS {segname} (R-{config})  基线: 冻结R-I\n{'='*60}",
+    print(f"\n{'='*60}\nControlled experiment mask-weighted DIS {segname} (R-{config})  baseline: frozen R-I\n{'='*60}",
           flush=True)
     t_all = time.time()
     mod_paths = {"I": reg_stack or os.path.join(OUT_DIR, f"reg_{segname}_I_u8.npy")}
@@ -142,10 +142,10 @@ def run(start, n, segname, config, workers, reg_stack=None):
     heart_mask = drift["heart_mask"]
     I = np.load(mod_paths["I"], mmap_mode="r")
 
-    print("0. 软掩膜栈 (预测mask×gauss4 + 人工M_ref)", flush=True)
+    print("0. Soft-mask stack (predicted mask x Gaussian sigma=4 + manual M_ref)", flush=True)
     soft_path = build_soft_masks(start, n, segname, ref_global, loc_ref)
 
-    print("1. L1 保护式平移 (与基线相同)", flush=True)
+    print("1. L1 guarded translation (same as baseline)", flush=True)
     M_all = np.zeros((n, 2, 3), dtype=np.float32)
     n_accept = 0
     t0 = time.time()
@@ -156,9 +156,9 @@ def run(start, n, segname, config, workers, reg_stack=None):
         for loc, M, ok in pool.imap_unordered(_task_affine, range(n), chunksize=16):
             M_all[loc] = M
             n_accept += int(ok)
-    print(f"  {time.time()-t0:.0f}s  接受平移: {n_accept}/{n}", flush=True)
+    print(f"  {time.time()-t0:.0f}s  accepted translations: {n_accept}/{n}", flush=True)
 
-    print("2. 锚点选择 (与基线相同)", flush=True)
+    print("2. Anchor selection (same as baseline)", flush=True)
     ref_img = np.asarray(I[loc_ref]).astype(np.float32) / 255.0
     anchors = np.zeros(len(bounds) - 1, dtype=np.int64)
     for ci in range(len(bounds) - 1):
@@ -171,7 +171,7 @@ def run(start, n, segname, config, workers, reg_stack=None):
                 best_ncc, best_t = nc, t
         anchors[ci] = best_t
 
-    print("3. mask加权 L2+L3 DIS (I)", flush=True)
+    print("3. Mask-weighted L2+L3 DIS (I)", flush=True)
     temp_path = os.path.join(OUT_DIR, f"_temp_{segname}_maskw_{config}.npy")
     temp = np.lib.format.open_memmap(temp_path, mode="w+", dtype=np.float16,
                                      shape=(n, H, W, 2))
@@ -184,14 +184,14 @@ def run(start, n, segname, config, workers, reg_stack=None):
                                           chunksize=1):
             F2_all[ci] = f2
             if (ci + 1) % 5 == 0:
-                print(f"    周期 {ci+1}/{len(bounds)-1} | {time.time()-t0:.0f}s",
+                print(f"    cycle {ci+1}/{len(bounds)-1} | {time.time()-t0:.0f}s",
                       flush=True)
     mean_flow = temp.astype(np.float32)
     del temp
     os.remove(temp_path)
-    print(f"  DIS 完成 {time.time()-t_all:.0f}s", flush=True)
+    print(f"  DIS done in {time.time()-t_all:.0f}s", flush=True)
 
-    print("4. 场合成 (Φ = 仿射∘L3∘L2)", flush=True)
+    print("4. Field composition (Φ = affine∘L3∘L2)", flush=True)
     fields_path = os.path.join(OUT_DIR, f"fields_{segname}_{config}_maskw.npy")
     fields = np.lib.format.open_memmap(fields_path, mode="w+", dtype=np.float16,
                                        shape=(n, H, W, 2))
@@ -204,7 +204,7 @@ def run(start, n, segname, config, workers, reg_stack=None):
         stats.append({"frame": start + t, **field_stats(phi)})
     fields.flush()
 
-    print("5. QC (与基线同协议)", flush=True)
+    print("5. QC (same protocol as baseline)", flush=True)
     rows = []
     for t in range(n):
         phi = fields[t].astype(np.float32)
@@ -236,8 +236,8 @@ def run(start, n, segname, config, workers, reg_stack=None):
         json.dump({"qc": qc, "per_frame": rows, "closure": closure}, f, indent=1,
                   ensure_ascii=False)
     print(f"  mean CC={qc['cc_mean']:.4f} (p05={qc['cc_p05']:.4f})  "
-          f"平均|Φ|={qc['flow_mean_mag']:.2f}px  折叠率={qc['fold_ratio_mean']*100:.2f}%  "
-          f"周期闭合={qc['closure_mean_px']:.2f}px", flush=True)
+          f"mean|Φ|={qc['flow_mean_mag']:.2f}px  fold_ratio={qc['fold_ratio_mean']*100:.2f}%  "
+          f"cycle_closure={qc['closure_mean_px']:.2f}px", flush=True)
     print(f"-> {fields_path} ({time.time()-t_all:.0f}s)", flush=True)
 
 
@@ -249,7 +249,7 @@ if __name__ == "__main__":
     ap.add_argument("--config", default="I")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--reg_stack", default=None,
-                    help="覆盖 reg u8 栈路径 (后30s 用 reg_I_u8.npy, step9_10 命名)")
+                    help="Override the reg u8 stack path (last-30s uses reg_I_u8.npy, step9_10 naming)")
     args = ap.parse_args()
     mp.freeze_support()
     run(args.start, args.n, args.segname, args.config, args.workers, args.reg_stack)

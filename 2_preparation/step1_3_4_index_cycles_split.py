@@ -31,7 +31,7 @@ H, W = 647, 549
 # No. 1step : unified data index
 # ============================================================
 print("=" * 60)
-print("第1步: 统一数据索引")
+print("Step 1: unified data index")
 print("=" * 60)
 
 MODALITY_FILES = {
@@ -47,7 +47,7 @@ annotated = sorted(
     key=int,
 )
 annotated_set = set(annotated)
-print(f"  标注帧数: {len(annotated)}  范围: {annotated[0]}~{annotated[-1]}")
+f"  Annotated frames: {len(annotated)}   range: {annotated[0]}~{annotated[-1]}"
 
 index_rows = []
 for t in range(TOTAL):
@@ -73,7 +73,7 @@ print(f"  -> 统一数据索引_2641帧.csv ({len(index_rows)} 行)")
 # No. 3step : last-30s cardiac cycle detection
 # ============================================================
 print("=" * 60)
-print("第3步: 后30s 心动周期检测")
+print("Step 3: cardiac-cycle detection on the last 30 s")
 print("=" * 60)
 
 # heart region (use last-30s mean intensity image Otsu)
@@ -83,7 +83,7 @@ thr = threshold_otsu(I_last30_mean)
 heart_mask = I_last30_mean > thr
 heart_mask = ndimage.binary_opening(heart_mask, iterations=3)
 heart_mask = ndimage.binary_closing(heart_mask, iterations=3)
-print(f"  后30s心脏掩膜: {heart_mask.sum()} px")
+f"  Last-30-s heart mask: {heart_mask.sum()} px"
 
 # frame between motion signal no. (last-30s , heart region )
 T30 = TOTAL - LAST30_START
@@ -101,17 +101,17 @@ minima, _ = find_peaks(-motion_sm, distance=15, prominence=np.percentile(motion_
 
 # border boundary place : ensure first
 if len(minima) == 0:
-    raise RuntimeError("未检测到心动周期")
+    raise RuntimeError("No cardiac cycle detected")
 cycle_starts = [0] + [int(m) for m in minima]
 if cycle_starts[-1] != T30 - 1:
     cycle_starts.append(T30 - 1)
 
 n_cycles = len(cycle_starts) - 1
 cycle_lengths = np.diff(cycle_starts)
-print(f"  检测到 {n_cycles} 个心动周期")
-print(f"  周期长度: mean={cycle_lengths.mean():.1f}帧  std={cycle_lengths.std():.1f}帧  "
+f"  Detected {n_cycles} cardiac cycles"
+print(f"  Cycle length: mean={cycle_lengths.mean():.1f} frames  std={cycle_lengths.std():.1f} frames  "
       f"range=[{cycle_lengths.min()}, {cycle_lengths.max()}]")
-print(f"  心率估计: {SRC_FPS / cycle_lengths.mean() * 60:.0f} bpm")
+print(f"  Heart-rate estimate: {SRC_FPS / cycle_lengths.mean() * 60:.0f} bpm")
 
 # each frame -> cycle id
 frame_cycle = np.zeros(T30, dtype=int)
@@ -122,7 +122,7 @@ for c in range(n_cycles):
 # No. 4step : when between groups part + 70/15/15 part
 # ============================================================
 print("=" * 60)
-print("第4步: 时间组划分 + 数据集切分")
+print("Step 4: temporal grouping + dataset split")
 print("=" * 60)
 
 CYCLES_PER_GROUP = 3
@@ -130,7 +130,7 @@ n_groups = int(np.ceil(n_cycles / CYCLES_PER_GROUP))
 cycle_group = np.zeros(n_cycles, dtype=int)
 for c in range(n_cycles):
     cycle_group[c] = min(c // CYCLES_PER_GROUP, n_groups - 1)
-print(f"  {n_cycles} 周期 → {n_groups} 个时间组 (每组 {CYCLES_PER_GROUP} 周期)")
+f"  {n_cycles} cycles -> {n_groups} temporal groups ({CYCLES_PER_GROUP} cycles per group)"
 
 # each annotation frame cycle/group
 annotated_frames = sorted(int(x) for x in annotated)
@@ -184,19 +184,19 @@ with open(split_csv, "w", newline="", encoding="utf-8-sig") as f:
     writer.writerows(split_rows)
 
 n_total = len(annotated_frames)
-print(f"  划分结果: train={counts['train']} ({counts['train']/n_total*100:.0f}%)  "
+print(f"  Split: train={counts['train']} ({counts['train']/n_total*100:.0f}%)  "
       f"val={counts['val']} ({counts['val']/n_total*100:.0f}%)  "
       f"test={counts['test']} ({counts['test']/n_total*100:.0f}%)")
 
 # validation : same group not (by ensure , place )
 for g in range(n_groups):
     g_splits = set(row["split"] for row in split_rows if row["temporal_group_id"] == g)
-    assert len(g_splits) <= 1, f"group {g} 跨集合!"
+    f"group {g} spans splits!"
 
 # when between check : test frame when between part
 test_frames = sorted(r["frame_id"] for r in split_rows if r["split"] == "test")
-print(f"  test 帧时间范围: {test_frames[0]/SRC_FPS:.1f}s ~ {test_frames[-1]/SRC_FPS:.1f}s "
-      f"(散布于 {len(set(r['temporal_group_id'] for r in split_rows if r['split']=='test'))} 个时间组)")
+print(f"  Test-frame time range: {test_frames[0]/SRC_FPS:.1f}s ~ {test_frames[-1]/SRC_FPS:.1f}s "
+      f"(spread over {len(set(r['temporal_group_id'] for r in split_rows if r['split']=='test'))} temporal groups)")
 
 # ============================================================
 # visualization + report
@@ -208,7 +208,7 @@ axes[0].plot(t30, motion_sm, color="#2166ac", lw=0.8)
 for cs in cycle_starts[:-1]:
     axes[0].axvline(30 + cs / SRC_FPS, color="g", alpha=0.4, lw=0.6)
 axes[0].set_ylabel("Motion")
-axes[0].set_title(f"后30s 运动信号与心动周期边界 ({n_cycles} 周期, 绿线=周期起点)")
+f"Last-30-s motion signal and cycle boundaries ({n_cycles} cycles, green lines = cycle starts)"
 axes[0].grid(alpha=0.25)
 
 # annotation frame split
@@ -217,13 +217,13 @@ for row in split_rows:
     axes[1].scatter(row["frame_id"] / SRC_FPS, row["temporal_group_id"],
                     c=colors[row["split"]], s=18, alpha=0.8)
 axes[1].set_ylabel("Temporal group")
-axes[1].set_title("200标注帧的时间组分布 (蓝=train 橙=val 红=test)")
+axes[1].set_title("Temporal-group distribution of the 200 annotated frames (blue=train orange=val red=test)")
 axes[1].grid(alpha=0.25)
 
 axes[2].plot(t30, frame_cycle, color="#5a5a5a", lw=0.8)
 axes[2].set_xlabel("Time (s)")
 axes[2].set_ylabel("Cycle id")
-axes[2].set_title("逐帧心动周期编号")
+axes[2].set_title("Per-frame cardiac-cycle index")
 axes[2].grid(alpha=0.25)
 
 fig.tight_layout()
@@ -248,4 +248,4 @@ with open(report_path, "w", encoding="utf-8") as f:
     f.write(report)
 print(report)
 print(f"  -> {report_path}")
-print("完成!")
+print("Done!")

@@ -131,7 +131,8 @@ pk3 = fr3[band][np.argmax(sp3n[band])]
 pk6 = fr6[band][np.argmax(sp6n[band])]
 axC.axvline(pk3, color=BLUE, ls=":", lw=1)
 axC.axvline(pk6, color="#D95F02", ls=":", lw=1)
-# 峰值只差 0.017 Hz: 标注垂直分层, 蓝(T3)在峰上方左侧, 橙(T6)在峰下方右侧
+# peaks differ by only 0.017 Hz: stack labels vertically, blue (T3) upper
+# left above its peak, orange (T6) lower right below its peak
 axC.annotate(f"T3: {pk3:.2f} Hz ({pk3*60:.0f} bpm)", (pk3, 0.97), fontsize=8.5,
              ha="right", va="top", color=BLUE, xytext=(-4, -2),
              textcoords="offset points")
@@ -145,7 +146,7 @@ axC.legend(fontsize=8, loc="upper right")
 axC.grid(alpha=0.25, lw=0.5)
 axC.tick_params(labelsize=9)
 
-# ---------- captions: 用轴实际包围盒取中心, 严格居中 ----------
+# ---------- captions: center on the axes bounding box ----------
 fig.canvas.draw()
 for ax, txt in [(axA, "(A) Heart 1: perfusion declines while geometry holds"),
                 (axB, "(B) Skeleton timelapse (T3/T4/T6)"),

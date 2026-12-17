@@ -28,7 +28,7 @@ from seg_common import ResUNet, seg_loss, soft_cldice, gpu_augment
 
 PRE_H1 = (r"D:\Project\CC_Project\激光散斑pure\DAT解析结果\第三版执行"
           r"\segmentation\models\seg_I_seed0.pt")
-PRE_H2 = PRE_H1  # 心2微调也从心1预训练出发 (与原协议一致)
+PRE_H2 = PRE_H1  # heart-2 fine-tuning also starts from the heart-1 pretrained weights (consistent with the original protocol)
 OUT = r"D:\Project\CC_Project\激光散斑pure\adaptation_curve.json"
 SEED = 2026
 EPOCHS = 150
@@ -127,8 +127,8 @@ def main():
     T1_MASK = r"D:\Project\CC_Project\激光散斑pure\DAT解析结果\标注样本_T1特写段20帧对应标注\SegmentationClass"
     split1 = json.load(open(os.path.join(T1_REC, "finetune", "split.json"),
                             encoding="utf-8"))
-    val1 = split1["val"]                    # 6 帧固定验证
-    pool1 = split1["train"]                 # 14 帧训练池
+    val1 = split1["val"]                    # 6 fixed validation frames
+    pool1 = split1["train"]                 # 14-frame training pool
     ids1 = pool1 + val1
     imgs1, msks1, geom1 = load_frames(os.path.join(T1_REC, "光强_intensity.npy"),
                                       ids1, T1_MASK)
@@ -167,7 +167,7 @@ def main():
                   f"({time.time()-t0:.0f}s)", flush=True)
     results["T1_closeup_233mm"] = rows
 
-    # ---- 心2 ----
+    # ---- Heart 2 ----
     H2_I = r"D:\Project\CC_Project\激光散斑数据2\newdata\整段数据_2641帧\光强_intensity.npy"
     H2_MASK = r"D:\Project\CC_Project\激光散斑数据2\newdata\40帧mask标注\SegmentationClass"
     split2 = json.load(open(r"D:\Project\CC_Project\激光散斑数据2\newdata\finetune\split.json",
@@ -178,7 +178,7 @@ def main():
                    for f in os.listdir(H2_MASK) if f.endswith(".png"))
     name_map = {int(os.path.splitext(f)[0].split("_")[-1]): f
                 for f in os.listdir(H2_MASK) if f.endswith(".png")}
-    # 心2 mask 文件名形如 frame_XXXX ? 适配两种命名
+    # Heart-2 mask filenames are of the form *_XXXX? keep both naming conventions compatible
     ids2 = pool2 + val2
     H2_MASK2 = H2_MASK
     imgs2 = None

@@ -41,7 +41,7 @@ def p_mfr_samples(rec_dir, every=20):
 
 
 def p_mfr_t2_original(every=20):
-    """心1 原始 T2: 每20帧推理 + 厂家口径"""
+    """Heart-1 original T2: inference every 20 frames + manufacturer convention"""
     h = json.load(open(r"D:\Project\CC_Project\激光散斑pure\DAT解析结果\文件头信息.json",
                        encoding="utf-8"))
     gain, coh = h["signal_gain"], h["coherence_factor"]
@@ -79,7 +79,7 @@ def p_mfr_t2_original(every=20):
 
 def main():
     rng = np.random.RandomState(2026)
-    # ---- 帧级样本 ----
+    # ---- Frame-level samples ----
     samples = {"T2": p_mfr_t2_original(),
                "T3": p_mfr_samples(os.path.join(ROOT, "zhuxin1_4_20260709-7use")),
                "T4": p_mfr_samples(os.path.join(ROOT, "zhuxin1_5_20260709-10")),
@@ -88,12 +88,12 @@ def main():
     mins = np.array([11, 15, 44, 79, 113], float)
     keys = ["T2", "T3", "T4", "T5", "T6"]
     means = np.array([samples[k].mean() for k in keys])
-    print("会话 P_mfr 均值:", dict(zip(keys, np.round(means, 1))))
+    print("session P_mfr means:", dict(zip(keys, np.round(means, 1))))
     for k in keys:
         print(f"  {k}: n={len(samples[k])}, mean={samples[k].mean():.1f}, "
               f"sd={samples[k].std():.1f}, se={samples[k].std()/np.sqrt(len(samples[k])):.1f}")
 
-    # ---- bootstrap 斜率/降幅 ----
+    # ---- Bootstrap slope/decline ----
     B = 5000
     slopes, declines = [], []
     early_slopes, late_slopes = [], []
@@ -112,15 +112,15 @@ def main():
     decl_ci = ci(declines)
     early_ci = ci(early_slopes)
     late_ci = ci(late_slopes)
-    # 末段斜率 > 早期斜率(更陡下降)的概率
+    # Probability that the terminal slope is steeper than the early slope (steeper decline)
     p_steeper = float(np.mean(np.array(late_slopes) < np.array(early_slopes)))
-    print(f"\n总斜率: {np.median(slopes):.2f} a.u./min, 95% CI {slope_ci}")
-    print(f"总降幅: {np.median(declines):.1f}%, 95% CI {decl_ci}")
-    print(f"早期斜率(T2-T5): {np.median(early_slopes):.2f}, CI {early_ci}")
-    print(f"末段斜率(T5-T6): {np.median(late_slopes):.2f}, CI {late_ci}")
-    print(f"P(末段比早期更陡下降) = {p_steeper:.3f}")
+    print(f"\ntotal slope: {np.median(slopes):.2f} a.u./min, 95% CI {slope_ci}")
+    print(f"total decline: {np.median(declines):.1f}%, 95% CI {decl_ci}")
+    print(f"early slope (T2-T5): {np.median(early_slopes):.2f}, CI {early_ci}")
+    print(f"late slope (T5-T6): {np.median(late_slopes):.2f}, CI {late_ci}")
+    print(f"P(late steeper than early) = {p_steeper:.3f}")
 
-    # ---- 段内半分重复性 (两颗心) ----
+    # ---- Within-session half-split repeatability (both hearts) ----
     rep = {}
     def half_split_rc(x):
         diffs = []
@@ -135,9 +135,9 @@ def main():
     h2 = {"T0": None}
     for tag, src in [("h2T1", "zhuxin2_2_20260819-2"), ("h2T2", "zhuxin2_3_20260819-3")]:
         rep[f"heart2_{tag}"] = half_split_rc(p_mfr_samples(os.path.join(ROOT, src)))
-    # 心2 T0: 用既有均值样本 (phase_a3_perf_mfr_orig: n=133) — 重推理一次
+    # Heart-2 T0: use the existing mean sample (phase_a3_perf_mfr_orig: n=133) -- re-infer once
     h2t0 = p_mfr_t2_original.__wrapped__ if False else None
-    print("\n段内半分重复性界限 RC95 (a.u.):", rep)
+    print("\nwithin-session half-split repeatability limit RC95 (a.u.):", rep)
 
     res = {
         "session_means": {k: round(float(samples[k].mean()), 1) for k in keys},

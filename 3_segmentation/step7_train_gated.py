@@ -155,7 +155,7 @@ def train_one_run(seed, epochs, batch_size, device):
     torch.manual_seed(seed)
     np.random.seed(seed)
 
-    print(f"\n{'='*60}\n训练 GatedFusion seed={seed}\n{'='*60}", flush=True)
+    print(f"\n{'='*60}\nTraining GatedFusion seed={seed}\n{'='*60}", flush=True)
     data = np.load(os.path.join(BASE_DIR, "annotated_200.npz"))
     images, masks = data["images"], data["masks"]
 
@@ -175,7 +175,7 @@ def train_one_run(seed, epochs, batch_size, device):
 
     model = GatedFusionNet().to(device)
     n_params = sum(p.numel() for p in model.parameters())
-    print(f"  参数: {n_params/1e6:.2f}M  train={len(train_ds)} val={len(val_ds)} "
+    print(f"  Params: {n_params/1e6:.2f}M  train={len(train_ds)} val={len(val_ds)} "
           f"test={len(test_ds)}  λ_gate={W_GATE}", flush=True)
 
     opt = torch.optim.AdamW(model.parameters(), lr=3e-4, weight_decay=1e-4)
@@ -239,7 +239,7 @@ def train_one_run(seed, epochs, batch_size, device):
                   f"{np.mean(losses['gate_entropy']):.3f} | "
                   f"best {best_score:.4f}@{best_epoch} | {time.time()-t0:.0f}s", flush=True)
         if patience >= 60:
-            print(f"  早停 (patience 60) @ epoch {ep}", flush=True)
+            print(f"  Early stop (patience 60) @ epoch {ep}", flush=True)
             break
 
     csv_path = os.path.join(METRIC_DIR, f"gated_seed{seed}.csv")

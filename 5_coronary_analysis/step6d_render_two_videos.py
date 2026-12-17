@@ -57,12 +57,12 @@ def I_at(I_stacks, t):
 
 def main():
     print("=" * 70, flush=True)
-    print("渲染两个视频 (全60s)", flush=True)
+    print("Rendering two videos (full 60 s)", flush=True)
     print("=" * 70, flush=True)
     t_all = time.time()
 
     # load data
-    print("加载数据...", flush=True)
+    print("Loading data...", flush=True)
     I_stacks = {seg: np.load(os.path.join(REG_DIR, f"reg_{seg}_I_u8.npy"),
                              mmap_mode="r") for seg, _, _ in SEGS}
     perf = np.load(os.path.join(RAW_DIR, "灌注_perfusion.npy"), mmap_mode="r")
@@ -77,10 +77,10 @@ def main():
         "mean_d": np.array([float(r["mean_d"]) for r in rows]),
         "n_branch": np.array([float(r["n_branch"]) for r in rows]),
     }
-    print(f"几何指标已加载 ({len(rows)} 帧)", flush=True)
+    print(f"Geometry metrics loaded ({len(rows)} frames)", flush=True)
 
     # new compute perfusion amount (on the original perfusion image , not warp)
-    print("重新计算灌注量 (原始灌注图, 未warp)...", flush=True)
+    print("Recomputing perfusion (original perfusion map, unwarped)...", flush=True)
     perf_mean = np.zeros(N_TOTAL)
     for t in range(N_TOTAL):
         mask = load_mask(t)
@@ -110,7 +110,7 @@ def main():
     metrics_norm = {k: normalize(v) for k, v in metrics.items()}
 
     # === video 1: Intensity + geometry metrics ===
-    print("\n渲染视频 1: Intensity + 几何指标...", flush=True)
+    print("\nRendering video 1: Intensity + geometry metrics...", flush=True)
     fig1, axes1 = plt.subplots(1, 2, figsize=(16, 5.5), constrained_layout=True)
     out1 = os.path.join(OUT_DIR, "视频1_Intensity_几何指标_60s.mp4")
     vw1 = cv2.VideoWriter(out1, cv2.VideoWriter_fourcc(*"mp4v"), int(FPS),
@@ -161,7 +161,7 @@ def main():
     print(f"-> {out1}", flush=True)
 
     # === video 2: Perfusion + perfusion amount temporal ===
-    print("\n渲染视频 2: Perfusion + 灌注量时序...", flush=True)
+    print("\nRendering video 2: Perfusion + perfusion time series...", flush=True)
     fig2, axes2 = plt.subplots(1, 2, figsize=(16, 5.5), constrained_layout=True)
     out2 = os.path.join(OUT_DIR, "视频2_Perfusion_灌注时序_60s.mp4")
     vw2 = cv2.VideoWriter(out2, cv2.VideoWriter_fourcc(*"mp4v"), int(FPS),
@@ -205,7 +205,7 @@ def main():
     plt.close(fig2)
     print(f"-> {out2}", flush=True)
 
-    print(f"\n全部完成 ({time.time()-t_all:.0f}s)", flush=True)
+    print(f"\nAll done ({time.time()-t_all:.0f}s)", flush=True)
 
 
 if __name__ == "__main__":

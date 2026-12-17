@@ -90,19 +90,19 @@ def compute_structural_metrics(mask):
 
 def main():
     print("=" * 70, flush=True)
-    print("冠脉几何指标 + 灌注量时序可视化 (改进版)", flush=True)
+    print("Coronary geometry metrics + perfusion time series visualization (improved version)", flush=True)
     print("=" * 70, flush=True)
     t_all = time.time()
 
     # load data
-    print("加载数据...", flush=True)
+    print("Loading data...", flush=True)
     I_stacks = {seg: np.load(os.path.join(REG_DIR, f"reg_{seg}_I_u8.npy"),
                              mmap_mode="r") for seg, _, _ in SEGS}
     perf = np.load(os.path.join(RAW_DIR, "灌注_perfusion.npy"), mmap_mode="r")
     fields = load_fields()
 
     # compute
-    print("预计算几何指标和灌注量...", flush=True)
+    print("Precomputing geometry metrics and perfusion...", flush=True)
     metrics = {"area": [], "skel_len": [], "mean_d": [], "n_branch": []}
     perf_mean = []
     for t in range(N_TOTAL):
@@ -130,7 +130,7 @@ def main():
     print(f"-> 冠脉分析_指标.csv", flush=True)
 
     # video render
-    print("\n渲染视频...", flush=True)
+    print("\nRendering video...", flush=True)
     ts = np.arange(N_TOTAL) / FPS
 
     # : on line 2 image , down line 4+1 image (metrics each one )
@@ -233,14 +233,14 @@ def main():
     print(f"-> {out_path}", flush=True)
 
     # most after one frame PDF
-    print("\n保存最后一帧 PDF...", flush=True)
+    print("\nSaving final-frame PDF...", flush=True)
     pdf_path = os.path.join(OUT_DIR, "冠脉分析_最后一帧_v2.pdf")
     with PdfPages(pdf_path) as pdf:
         pdf.savefig(fig, dpi=300, bbox_inches="tight")
     print(f"-> {pdf_path}", flush=True)
 
     plt.close(fig)
-    print(f"\n完成 ({time.time()-t_all:.0f}s)", flush=True)
+    print(f"\nDone ({time.time()-t_all:.0f}s)", flush=True)
 
 
 if __name__ == "__main__":

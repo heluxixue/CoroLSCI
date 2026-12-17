@@ -27,7 +27,7 @@ H, W = 647, 549
 # 0. load (memmap)
 # ============================================================
 print("=" * 60)
-print("0. 加载数据")
+print("0. Loading data")
 print("=" * 60)
 I = np.load(os.path.join(RAW_DIR, "光强_intensity.npy"), mmap_mode="r")
 V = np.load(os.path.join(RAW_DIR, "方差_variance.npy"), mmap_mode="r")
@@ -35,7 +35,7 @@ C = np.load(os.path.join(RAW_DIR, "散斑对比度_contrast.npy"), mmap_mode="r"
 print(f"  I: {I.shape} {I.dtype}")
 
 # heart region mask : use full 60smean intensity image Otsu
-print("  计算全序列平均强度图与心脏掩膜...")
+print("  Computing full-run mean intensity map and heart mask...")
 I_mean_all = np.zeros((H, W), dtype=np.float64)
 for t in range(0, TOTAL, 50):
     I_mean_all += I[t].astype(np.float64)
@@ -48,13 +48,13 @@ heart_mask = I_mean_all > thr
 from scipy import ndimage
 heart_mask = ndimage.binary_opening(heart_mask, iterations=3)
 heart_mask = ndimage.binary_closing(heart_mask, iterations=3)
-print(f"  心脏掩膜: {heart_mask.sum()} px ({heart_mask.mean()*100:.1f}%)")
+f"  Heart mask: {heart_mask.sum()} px ({heart_mask.mean()*100:.1f}%)"
 
 # ============================================================
 # 1. per-frame statistics amount
 # ============================================================
 print("=" * 60)
-print("1. 逐帧统计量 (2641帧)")
+print("1. Per-frame statistics (2641 frames)")
 print("=" * 60)
 
 def frame_stats(arr, mask=None):
@@ -77,7 +77,7 @@ print("  Contrast...")
 C_stats = frame_stats(C)
 
 # frame between (heart region )
-print("  帧间运动幅度 (心脏区域)...")
+print("  Inter-frame motion magnitude (heart region)...")
 motion = np.zeros(TOTAL)
 prev = I[0][heart_mask].astype(np.float64)
 for t in range(1, TOTAL):
@@ -91,7 +91,7 @@ time_arr = np.arange(TOTAL) / SRC_FPS
 # 2. before last-30s statistics
 # ============================================================
 print("=" * 60)
-print("2. 0-30s vs 30-60s 统计比较")
+print("2. 0-30 s vs 30-60 s statistics comparison")
 print("=" * 60)
 
 def compare(name, arr, stat_names):
@@ -116,11 +116,11 @@ compare("Motion", motion.reshape(-1, 1), ["mean|dI|"])
 # 3. heart mask position /area random when between drift
 # ============================================================
 print("=" * 60)
-print("3. 心脏区域位置/面积漂移 (每10s一段)")
+print("3. Heart-region position/area drift (per 10-s segment)")
 print("=" * 60)
 
 seg_len = int(10 * SRC_FPS)  # 440frame /segment
-print(f"  {'段':>6s} {'面积(px)':>10s} {'质心Y':>8s} {'质心X':>8s}")
+f"  {'segment':>6s} {'area(px)':>10s} {'centroid Y':>8s} {'centroid X':>8s}"
 seg_areas, seg_cy, seg_cx = [], [], []
 for seg in range(0, TOTAL, seg_len):
     sl = slice(seg, min(seg + seg_len, TOTAL))
@@ -136,7 +136,7 @@ for seg in range(0, TOTAL, seg_len):
 # 4. visualization
 # ============================================================
 print("=" * 60)
-print("4. 可视化")
+print("4. Visualization")
 print("=" * 60)
 
 fig, axes = plt.subplots(4, 1, figsize=(14, 12), sharex=True)
@@ -145,24 +145,24 @@ axes[0].plot(time_arr, I_stats[:, 2], color="#2166ac", lw=0.8, label="p99")
 axes[0].plot(time_arr, I_stats[:, 1], color="#4393c3", lw=0.8, label="p50")
 axes[0].plot(time_arr, I_stats[:, 0], color="#92c5de", lw=0.8, label="p1")
 axes[0].axvline(30, color="r", ls="--", lw=1.5)
-axes[0].text(30.5, I_stats[:, 2].max(), "30s 分界", color="r", fontsize=9)
+axes[0].text(30.5, I_stats[:, 2].max(), "30 s boundary", color="r", fontsize=9)
 axes[0].set_ylabel("Intensity")
 axes[0].legend(ncol=3, fontsize=8)
-axes[0].set_title("逐帧 Intensity 分位数 (p1/p50/p99)")
+axes[0].set_title("Per-frame Intensity quantiles (p1/p50/p99)")
 axes[0].grid(alpha=0.25)
 
 axes[1].plot(time_arr, V_stats[:, 1], color="#1b7837", lw=0.8, label="V p50")
 axes[1].plot(time_arr, C_stats[:, 1], color="#762a83", lw=0.8, label="C p50")
 axes[1].axvline(30, color="r", ls="--", lw=1.5)
-axes[1].set_ylabel("V / C 中位数")
+axes[1].set_ylabel("V / C median")
 axes[1].legend(fontsize=8)
-axes[1].set_title("逐帧 Variance / Contrast 中位数")
+axes[1].set_title("Per-frame Variance / Contrast median")
 axes[1].grid(alpha=0.25)
 
 axes[2].plot(time_arr, motion, color="#b2182b", lw=0.8)
 axes[2].axvline(30, color="r", ls="--", lw=1.5)
-axes[2].set_ylabel("帧间运动幅度")
-axes[2].set_title("帧间运动幅度 (心脏区域 |ΔI|)")
+axes[2].set_ylabel("Inter-frame motion magnitude")
+axes[2].set_title("Inter-frame motion magnitude (heart region |dI|)")
 axes[2].grid(alpha=0.25)
 
 # part segment statistics (each 5sone segment I p50 mean ± std)
@@ -176,8 +176,8 @@ for seg in range(0, TOTAL, seg5):
 axes[3].errorbar(xs, ys, yerr=es, fmt="o-", color="#2166ac", markersize=4, capsize=2)
 axes[3].axvline(30, color="r", ls="--", lw=1.5)
 axes[3].set_xlabel("Time (s)")
-axes[3].set_ylabel("I p50 (5s段均值±std)")
-axes[3].set_title("5秒段 Intensity p50 均值与波动 (漂移趋势)")
+axes[3].set_ylabel("I p50 (5-s segment mean +/- std)")
+axes[3].set_title("5-s segment Intensity p50 mean and fluctuation (drift trend)")
 axes[3].grid(alpha=0.25)
 
 fig.tight_layout()
@@ -206,4 +206,4 @@ np.savez(os.path.join(OUT_DIR, "漂移检验_统计量.npz"),
          motion=motion, seg_areas=seg_areas, seg_cy=seg_cy, seg_cx=seg_cx,
          heart_mask=heart_mask)
 print(f"  -> 漂移检验_统计量.npz")
-print("\n完成!")
+print("\nDone!")

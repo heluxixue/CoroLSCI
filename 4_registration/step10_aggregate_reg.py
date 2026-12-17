@@ -42,13 +42,13 @@ for cfg in CONFIGS:
     })
 
 if missing:
-    print(f"缺少: {missing}")
+    print(f"Missing: {missing}")
 
 best = max(rows, key=lambda r: r["test_dice"]) if rows else None
 md = ["# No. 10step : registration ablation summary (R-I / R-IV / R-IC / R-IVC)\n",
-      f"参考帧 2562, 39周期三级配准, "
-      "验证 = 测试集手工mask变换后Dice + warped-NCC\n",
-      "| 配置 | 模态 | test Dice | test CC | val Dice | 平均\\|Φ\\| | p99\\|Φ\\| | 折叠率 |",
+      f"Reference frame 2562, 39-cycle three-stage registration, "
+      "validation = Dice after manual mask transform on the test set + warped-NCC\n",
+      "| Config | Modalities | test Dice | test CC | val Dice | mean\\|Φ\\| | p99\\|Φ\\| | Fold ratio |",
       "|---|---|---|---|---|---|---|---|"]
 for r in rows:
     md.append(f"| R-{r['config']} | {r['modalities']} | "
@@ -57,15 +57,15 @@ for r in rows:
               f"{r['flow_p99_mag']:.1f}px | {r['fold_ratio']*100:.2f}% |")
 
 if best:
-    md.append(f"\n最优: **R-{best['config']}** "
+    md.append(f"\nBest: **R-{best['config']}** "
               f"(test Dice {best['test_dice']:.4f}, CC {best['test_cc']:.4f})\n")
     deep_needed = best["test_dice"] < 0.85 or best["fold_ratio"] > 0.02
     md.append("## No. 11step ( registration ) \n")
     if deep_needed:
-        md.append("传统配准未达标 (Dice<0.85 或 折叠率>2%) → 建议训练深度配准模型\n")
+        md.append("Conventional registration below bar (Dice<0.85 or fold ratio>2%) -> consider training a deep registration model\n")
     else:
-        md.append(f"传统三级配准已达标 (Dice≥0.85 且 折叠率≤2%, 且显著优于"
-                  f"刚性基线) → **无需第11步深度配准**, 冻结传统配准方法\n")
+        md.append(f"Conventional three-stage registration meets the bar (Dice≥0.85 and fold ratio≤2%, and significantly better than"
+                  f"the rigid baseline) -> **No. 11 deep registration not needed**, freeze the conventional registration method\n")
 
 csv_path = os.path.join(OUT_DIR, "配准消融汇总表.csv")
 with open(csv_path, "w", newline="", encoding="utf-8-sig") as f:

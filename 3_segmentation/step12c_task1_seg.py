@@ -94,7 +94,7 @@ def structural_metrics(mask):
 
 
 def run(model_path, config, start, n, segname, batch, device):
-    print(f"\n{'='*60}\n任务一 {segname} 结构量化 (模型: {os.path.basename(model_path)})\n{'='*60}",
+    print(f"\n{'='*60}\nTask 1 {segname} structural quantification (model: {os.path.basename(model_path)})\n{'='*60}",
           flush=True)
     out_dir = os.path.join(EXE_DIR, f"segmentation_{segname}")
     mask_dir = os.path.join(out_dir, "masks_raw")
@@ -109,7 +109,7 @@ def run(model_path, config, start, n, segname, batch, device):
     model.load_state_dict(torch.load(os.path.join(SEG_BASE, model_path),
                                      map_location=device))
     model.eval()
-    print(f"  参数: {sum(p.numel() for p in model.parameters())/1e6:.2f}M", flush=True)
+    print(f"  Params: {sum(p.numel() for p in model.parameters())/1e6:.2f}M", flush=True)
 
     I = np.load(os.path.join(PREP_DIR, "光强_intensity_p1p99.npy"), mmap_mode="r")
     V = np.load(os.path.join(PREP_DIR, "方差_variance_p1p99.npy"), mmap_mode="r")
@@ -161,23 +161,23 @@ def run(model_path, config, start, n, segname, batch, device):
     ts = [r["timestamp_s"] for r in rows]
     fig, axes = plt.subplots(5, 1, figsize=(12, 14), sharex=True)
     for ax, key, label in [
-            (axes[0], "area", "Mask面积 (px)"),
-            (axes[1], "skel_len", "骨架总长 (px)"),
-            (axes[2], "mean_d", "平均直径 (px)"),
-            (axes[3], "n_branch", "分叉点数"),
-            (axes[4], "tortuosity", "迂曲度")]:
+            (axes[0], "area", "Mask area (px)"),
+            (axes[1], "skel_len", "Skeleton length (px)"),
+            (axes[2], "mean_d", "Mean diameter (px)"),
+            (axes[3], "n_branch", "Branch points"),
+            (axes[4], "tortuosity", "Tortuosity")]:
         ax.plot(ts, [r[key] for r in rows], lw=0.8)
         ax.set_ylabel(label)
         ax.grid(alpha=0.3)
-    axes[-1].set_xlabel("时间 (s)")
+    axes[-1].set_xlabel("Time (s)")
     plt.tight_layout()
     plt.savefig(os.path.join(out_dir, "结构指标时序图.png"), dpi=110)
     plt.close()
 
-    print(f"  面积 mean={np.mean([r['area'] for r in rows]):.0f}px  "
-          f"骨架长 mean={np.mean([r['skel_len'] for r in rows]):.0f}px  "
-          f"直径 mean={np.mean([r['mean_d'] for r in rows]):.2f}px  "
-          f"分叉 mean={np.mean([r['n_branch'] for r in rows]):.1f}", flush=True)
+    print(f"  area mean={np.mean([r['area'] for r in rows]):.0f}px  "
+          f"skel_len mean={np.mean([r['skel_len'] for r in rows]):.0f}px  "
+          f"diameter mean={np.mean([r['mean_d'] for r in rows]):.2f}px  "
+          f"n_branch mean={np.mean([r['n_branch'] for r in rows]):.1f}", flush=True)
     print(f"  -> {out_dir} ({time.time()-t0:.0f}s)", flush=True)
 
 

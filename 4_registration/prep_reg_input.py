@@ -20,7 +20,7 @@ drift = np.load(os.path.join(SCRIPT_DIR, "DAT解析结果", "第0.5步_漂移检
                              "漂移检验_统计量.npz"))
 heart = drift["heart_mask"]
 
-print("0. 心脏区域合并统计 clip p0.5/p99.5 (全部后30s帧池化)", flush=True)
+print("0. Pooled heart-region statistics clip p0.5/p99.5 (pooled over all last-30s frames)", flush=True)
 scaling = {}
 for name, fn in [("I", "光强_intensity.npy"), ("V", "方差_variance.npy"),
                  ("C", "散斑对比度_contrast.npy")]:
@@ -34,7 +34,7 @@ for name, fn in [("I", "光强_intensity.npy"), ("V", "方差_variance.npy"),
     scaling[name] = {"clip_low": lo, "clip_high": hi}
     print(f"  {name}: clip [{lo:.2f}, {hi:.2f}]", flush=True)
 
-print("1. 后30s 全局 min-max → uint8", flush=True)
+print("1. Last-30s global min-max → uint8", flush=True)
 for name, fn in [("I", "光强_intensity.npy"), ("V", "方差_variance.npy"),
                  ("C", "散斑对比度_contrast.npy")]:
     arr = np.load(os.path.join(RAW_DIR, fn), mmap_mode="r")
@@ -54,4 +54,4 @@ for name, fn in [("I", "光强_intensity.npy"), ("V", "方差_variance.npy"),
 with open(os.path.join(OUT_DIR, "reg_scaling.json"), "w", encoding="utf-8") as f:
     json.dump(scaling, f, indent=1, ensure_ascii=False)
 print("2. -> reg_scaling.json")
-print("完成!")
+print("Done!")

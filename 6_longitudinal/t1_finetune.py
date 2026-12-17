@@ -48,13 +48,13 @@ def main():
     np.random.seed(SEED)
     os.makedirs(OUT_DIR, exist_ok=True)
     dev = torch.device("cuda")
-    print(f"设备 {dev} | finetune ResUNet-I (T1 特写段)", flush=True)
+    print(f"device {dev} | finetune ResUNet-I (T1 close-up segment)", flush=True)
     t0 = time.time()
 
     I = np.load(RAW_I, mmap_mode="r")
     n, H_RAW, W_RAW = I.shape
     PAD_H, PAD_W = (H_RAW + 15) // 16 * 16, (W_RAW + 15) // 16 * 16
-    print(f"T1: {n} 帧 {W_RAW}x{H_RAW} pad->{PAD_W}x{PAD_H}", flush=True)
+    print(f"T1: {n} frames {W_RAW}x{H_RAW} pad->{PAD_W}x{PAD_H}", flush=True)
 
     names = sorted(f for f in os.listdir(MASK_DIR) if f.endswith(".png"))
     frame_ids = [int(os.path.splitext(n)[0]) for n in names]
@@ -67,7 +67,7 @@ def main():
         images[i, 0] = images[i, 1] = images[i, 2] = f
         m = np.array(Image.open(os.path.join(MASK_DIR, nm)))
         masks[i] = ((m[..., 1] == 255) if m.ndim == 3 else (m > 127)).astype(np.uint8)
-    print(f"数据: 20 帧 p1-p99 | 前景均值 {masks.sum(axis=(1,2)).mean():.0f}px", flush=True)
+    print(f"data: 20 frames p1-p99 | foreground mean {masks.sum(axis=(1,2)).mean():.0f}px", flush=True)
 
     rng = np.random.RandomState(SEED)
     perm = rng.permutation(N)
@@ -76,7 +76,7 @@ def main():
              "val": [frame_ids[i] for i in va_idx]}
     json.dump(split, open(os.path.join(OUT_DIR, "split.json"), "w",
                           encoding="utf-8"), indent=2)
-    print(f"划分: train={len(tr_idx)} val={len(va_idx)} (val 帧: {split['val']})",
+    print(f"split: train={len(tr_idx)} val={len(va_idx)} (val frames: {split['val']})",
           flush=True)
 
     class DS(Dataset):
@@ -113,7 +113,7 @@ def main():
         return float(np.mean(ds_)), float(np.mean(cs_)), float(np.mean(hds))
 
     zd, zc, zh = evaluate(model, list(range(N)))
-    print(f"[zero-shot] 20帧 Dice={zd:.4f} clDice={zc:.4f} HD95={zh:.2f}", flush=True)
+    print(f"[zero-shot] 20 frames Dice={zd:.4f} clDice={zc:.4f} HD95={zh:.2f}", flush=True)
 
     opt = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, EPOCHS, eta_min=1e-6)
@@ -165,7 +165,7 @@ def main():
                   f" valCl {v_cl:.4f} | best {best:.4f}@{best_ep} | "
                   f"{time.time()-t0:.0f}s", flush=True)
         if patience >= 40:
-            print(f"  早停 @ ep{ep}", flush=True)
+            print(f"  early stop @ ep{ep}", flush=True)
             break
 
     with open(os.path.join(OUT_DIR, "训练曲线.csv"), "w", newline="",
@@ -188,8 +188,8 @@ def main():
            "best_epoch": best_ep}
     json.dump(res, open(os.path.join(OUT_DIR, "评估.json"), "w",
                         encoding="utf-8"), ensure_ascii=False, indent=2)
-    print(f"\n[finetuned] 20帧 Dice={fd:.4f} clDice={fc:.4f} HD95={fh:.2f}")
-    print(f"[finetuned] val6帧 Dice={vd:.4f} clDice={vc:.4f} HD95={vh:.2f}")
+    print(f"\n[finetuned] 20 frames Dice={fd:.4f} clDice={fc:.4f} HD95={fh:.2f}")
+    print(f"[finetuned] val 6 frames Dice={vd:.4f} clDice={vc:.4f} HD95={vh:.2f}")
     print(f"DONE {time.time()-t0:.0f}s -> {OUT_DIR}")
 
 

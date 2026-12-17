@@ -90,14 +90,14 @@ def soft_erode(img):
         p2 = -F.max_pool2d(-img, (1, 3), (1, 1), (0, 1))
         return torch.min(p1, p2)
     else:
-        raise ValueError("soft_erode: 期望 4D 张量")
+        raise ValueError("soft_erode: expected a 4D tensor")
 
 
 def soft_dilate(img):
     if img.ndim == 4:
         return F.max_pool2d(img, (3, 3), (1, 1), (1, 1))
     else:
-        raise ValueError("soft_dilate: 期望 4D 张量")
+        raise ValueError("soft_dilate: expected a 4D tensor")
 
 
 def soft_open(img):

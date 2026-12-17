@@ -30,7 +30,7 @@ H, W = 647, 549
 # ============================================================
 # 1. load before 10 s data
 # ============================================================
-print("1. 加载前 10 秒 NPY 数据...")
+print("1. Loading the first 10 s of NPY data...")
 variance = np.load(os.path.join(NPY_DIR, "方差_variance.npy"), mmap_mode="r")[:FRAMES]
 intensity = np.load(os.path.join(NPY_DIR, "光强_intensity.npy"), mmap_mode="r")[:FRAMES]
 contrast = np.load(os.path.join(NPY_DIR, "散斑对比度_contrast.npy"), mmap_mode="r")[:FRAMES]
@@ -38,9 +38,9 @@ perfusion = np.load(os.path.join(NPY_DIR, "灌注_perfusion.npy"), mmap_mode="r"
 print(f"   形状: I{intensity.shape} V{variance.shape} C{contrast.shape} P{perfusion.shape}")
 
 # ============================================================
-# 2. heart region Mask（ Intensity value ）
+# 2. Heart-region mask (from the Intensity stack)
 # ============================================================
-print("2. 构建心脏区域 Mask...")
+print("2. Building the heart-region mask...")
 # use No. one frame image Otsu value segmentation before
 from skimage.filters import threshold_otsu
 
@@ -55,13 +55,13 @@ labels, n = ndimage.label(heart_mask)
 if n > 0:
     sizes = ndimage.sum(np.ones_like(labels), labels, range(1, n + 1))
     heart_mask = labels == (np.argmax(sizes) + 1)
-print(f"   心脏区域像素占比: {heart_mask.mean() * 100:.1f}%")
+f"    Heart-region pixel share: {heart_mask.mean() * 100:.1f}%"
 
 # ============================================================
-# 3. three structure modality normalization （planning 4.2 node ）
+# 3. Normalization of the three structural modalities (planning section 4.2)
 # Intensity / Variance / Contrast each self truncate + percentile normalization
 # ============================================================
-print("3. 三个结构模态独立归一化...")
+print("3. Independent normalization of the three structural modalities...")
 
 norm_params = {}
 
@@ -98,14 +98,14 @@ variance_norm = apply_norm(variance, norm_params["variance"])
 norm_params["contrast"] = compute_norm_params(contrast, heart_mask, "Contrast")
 contrast_norm = apply_norm(contrast, norm_params["contrast"])
 
-# Perfusion raw value ，not normalization （planning 3.2 node ）
-print("   Perfusion: 保留原始定量值，不归一化")
+# Perfusion: raw values kept, not normalized (planning section 3.2)
+print("   Perfusion: raw quantitative values kept, not normalized")
 
 # ============================================================
-# 4. cardiac cycle （planning 4.3 node ）
+# 4. Cardiac cycle (planning section 4.3)
 # Intensity modality frame between ， motion signal no.
 # ============================================================
-print("4. 心动周期识别...")
+print("4. Cardiac-cycle detection...")
 
 # 4.1 compute heart region per-frame motion signal no.
 # make use Intensity heart region frame between MSE as
@@ -126,7 +126,7 @@ acf = np.correlate(motion_detrend, motion_detrend, mode="full")
 acf = acf[acf.size // 2:]  #  take
 acf /= acf[0]  # normalization
 
-# No. one value （ except ）
+# First value (excluded)
 min_period_samples = int(0.3 * SRC_FPS)   # most small heart rate ≈ 200 bpm → 0.3s
 max_period_samples = int(2.0 * SRC_FPS)   # most large heart rate ≈ 30 bpm → 2.0s
 search_range = slice(min_period_samples, min(max_period_samples, FRAMES - 1))
@@ -136,15 +136,15 @@ if len(peaks) > 0:
     cycle_length_samples = best_peak + min_period_samples
     heart_rate_bpm = 60 * SRC_FPS / cycle_length_samples
 else:
-    # ：default ~1s cycle
+    # fallback: default ~1 s cycle
     cycle_length_samples = int(SRC_FPS)
     heart_rate_bpm = 60 * SRC_FPS / cycle_length_samples
-    print("   ⚠ 未检测到显著周期峰值，使用默认 1s 周期")
+    print("   [WARNING] No significant cycle peak detected; using the default 1 s period")
 
-print(f"   估计心动周期: {cycle_length_samples} 帧 ({cycle_length_samples / SRC_FPS:.3f} s)")
-print(f"   估计心率: {heart_rate_bpm:.1f} bpm")
+f"    Estimated cardiac cycle: {cycle_length_samples} frames ({cycle_length_samples / SRC_FPS:.3f} s)"
+f"    Estimated heart rate: {heart_rate_bpm:.1f} bpm"
 
-# 4.4 cycle border boundary （end-diastole ≈ most small point ）
+# 4.4 Cycle boundaries (end diastole = local minima)
 # with motion signal no. local most small value as cycle border boundary
 min_distance = int(cycle_length_samples * 0.6)  # most small between distance
 minima_idx, _ = signal.find_peaks(-motion_smooth, distance=min_distance, prominence=0.05 * np.std(motion_smooth))
@@ -166,7 +166,7 @@ if len(minima_idx) >= 2:
         phase_labels[t] = (t - minima_idx[-1]) / (FRAMES - minima_idx[-1])
     num_cycles = len(minima_idx) - 1
 else:
-    # ：etc. part cycle
+    # fallback: partial cycles
     num_cycles = max(1, int(FRAMES / cycle_length_samples))
     for c in range(num_cycles):
         start = int(c * FRAMES / num_cycles)
@@ -174,14 +174,14 @@ else:
         cycle_labels[start:end] = c
         for t in range(start, end):
             phase_labels[t] = (t - start) / (end - start)
-    print("   ⚠ 未检测到足够周期边界，使用均匀划分")
+    print("   [WARNING] Too few cycle boundaries detected; using uniform division")
 
-print(f"   识别到 {num_cycles} 个心动周期")
+f"    Detected {num_cycles} cardiac cycles"
 
 # ============================================================
 # 5. save results
 # ============================================================
-print("5. 保存结果...")
+print("5. Saving results...")
 
 # 5.1 normalization after four modality NPZ
 np.savez_compressed(
@@ -227,27 +227,28 @@ np.save(os.path.join(OUT_DIR, "心脏区域_mask.npy"), heart_mask)
 # ============================================================
 # 6. generate preprocessing report image
 # ============================================================
-print("6. 生成预处理报告图...")
+print("6. Generating the preprocessing report figure...")
 
 fig = plt.figure(figsize=(16, 12))
 
-# A. left on ：heart region Mask
+# A. Left: heart-region mask
 ax_a = fig.add_subplot(3, 3, 1)
 ax_a.imshow(intensity_mean, cmap="gray")
 ax_a.contour(heart_mask, colors="#00ff00", linewidths=0.8)
-ax_a.set_title("心脏区域 Mask（绿色轮廓）")
+ax_a.set_title("Heart-region mask (green contour)")
 ax_a.set_xlabel("X"); ax_a.set_ylabel("Y")
 
-# B. in on ：normalization before after comparison （Intensity frame ）
+# B. Middle: Intensity before/after normalization (one frame)
 ax_b = fig.add_subplot(3, 3, 2)
 frame_show = 220  # No. 5 s
-ax_b.hist(intensity[frame_show, heart_mask].ravel(), bins=100, alpha=0.6, label="原始", color="gray")
+ax_b.hist(intensity[frame_show, heart_mask].ravel(), bins=100, alpha=0.6,
+          label="raw", color="gray")
 ax_b.hist(intensity_norm[frame_show, heart_mask].ravel() * 100, bins=100, alpha=0.6,
-          label="归一化 (×100)", color="blue")
-ax_b.set_title(f"Intensity 归一化前后 (第{frame_show}帧, 5.0s)")
-ax_b.legend(); ax_b.set_xlabel("值")
+          label="normalized (x100)", color="blue")
+ax_b.set_title(f"Intensity before/after normalization (frame {frame_show}, 5.0 s)")
+ax_b.legend(); ax_b.set_xlabel("Value")
 
-# C. right on ：three structure modality normalization after same one frame
+# C. Right: the three structural modalities after normalization (same frame)
 for idx, (data, name, cmap) in enumerate([
     (intensity_norm, "Intensity", "gray"),
     (variance_norm, "Variance", "coolwarm"),
@@ -255,22 +256,22 @@ for idx, (data, name, cmap) in enumerate([
 ]):
     ax = fig.add_subplot(3, 3, 3 + idx)
     ax.imshow(data[frame_show], cmap=cmap, origin="upper")
-    ax.set_title(f"{name} 归一化后")
+    ax.set_title(f"{name} after normalization")
     ax.set_xlabel("X"); ax.set_ylabel("Y")
 
-# D. left in ：motion signal no. + cycle border boundary
+# D. Left-bottom: motion signal and cycle boundaries
 ax_d = fig.add_subplot(3, 1, 2)
 time_axis = np.arange(FRAMES) / SRC_FPS
-ax_d.plot(time_axis, motion_smooth, color="#333333", linewidth=1.0, label="Intensity motion signal no. （frame between MSE）")
+ax_d.plot(time_axis, motion_smooth, color="#333333", linewidth=1.0, label="Intensity motion signal (inter-frame MSE)")
 if len(minima_idx) >= 2:
     for m in minima_idx:
         ax_d.axvline(m / SRC_FPS, color="#d62728", alpha=0.5, linewidth=1.0, linestyle="--")
-ax_d.set_ylabel("运动幅度")
-ax_d.set_title("心动周期识别（红色虚线 = 周期边界/舒张末期）")
+ax_d.set_ylabel("Motion amplitude")
+ax_d.set_title("Cardiac-cycle detection (red dashed lines = cycle boundaries / end diastole)")
 ax_d.legend(loc="upper right")
 ax_d.grid(alpha=0.25)
 
-# E. ：normalization after four modality frame
+# E. Bottom: four modalities after normalization
 frame_indices = [0, 110, 220, 330, 439]  # 0s, 2.5s, 5s, 7.5s, 10s
 for col, fi in enumerate(frame_indices):
     # Intensity (row 1)
@@ -295,20 +296,20 @@ for col, fi in enumerate(frame_indices):
     ax.set_xticks([]); ax.set_yticks([])
 
 fig.suptitle(
-    f"前 10 秒预处理报告 | 帧率 {SRC_FPS} Hz | "
-    f"心动周期 ~{cycle_length_samples / SRC_FPS:.2f}s | 心率 ~{heart_rate_bpm:.0f} bpm",
+    f"First-10 s preprocessing report | frame rate {SRC_FPS} Hz | "
+    f"cardiac cycle ~{cycle_length_samples / SRC_FPS:.2f}s | heart rate ~{heart_rate_bpm:.0f} bpm",
     fontsize=14, y=1.01,
 )
 fig.tight_layout()
 report_path = os.path.join(OUT_DIR, "前10s_预处理报告.png")
 fig.savefig(report_path, dpi=180, bbox_inches="tight")
 plt.close(fig)
-print(f"   报告图: {report_path}")
+f"    Report figure: {report_path}"
 
-print("\n===== 预处理完成 =====")
-print(f"输出目录: {OUT_DIR}")
-print(f"  前10s_四模态.npz        → 归一化 I/V/C + 原始 P + 原始副本")
-print(f"  前10s_归一化参数.json    → 截断/归一化参数（可复现）")
-print(f"  前10s_心动周期.csv       → 帧级周期/相位标签")
-print(f"  心脏区域_mask.npy        → 有效心脏区域")
-print(f"  前10s_预处理报告.png      → 综合可视化")
+print("\n===== Preprocessing complete =====")
+f"Output directory: {OUT_DIR}"
+f"  first10s_four_modalities.npz   -> normalized I/V/C + raw P + raw copies"
+f"  first10s_normalization.json    -> clipping/normalization parameters (reproducible)"
+f"  first10s_cardiac_cycles.csv    -> per-frame cycle/phase labels"
+f"  heart_region_mask.npy          -> valid heart region"
+f"  first10s_preprocess_report.png -> combined visualization"

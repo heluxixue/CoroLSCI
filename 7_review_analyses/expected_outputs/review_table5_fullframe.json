@@ -1,0 +1,166 @@
+{
+ "protocol": "full-frame 44Hz, deployed masks WITHOUT hole filling (published hearts 1-2 protocol; hearts 3-4 rows keep their published hole-filled values), P_mfr Eq.2, SD ddof=0; stride-20 subsample as validation gate",
+ "sessions": {
+  "h1_T0": {
+   "n_frames": 2641,
+   "pmfr_full_mean": 1036.4,
+   "pmfr_full_sd": 235.7,
+   "pmfr_stride20": [
+    1027.8,
+    226.6
+   ],
+   "published_stride20": [
+    1027.8,
+    226.6
+   ],
+   "gate_ok": true,
+   "note": "hole filling is a no-op at 0.1 precision for heart 1"
+  },
+  "h1_T1": {
+   "n_frames": 2641,
+   "pmfr_full_mean": 997.2,
+   "pmfr_full_sd": 234.8,
+   "pmfr_stride20": [
+    986.5,
+    219.9
+   ],
+   "published_stride20": [
+    986.5,
+    219.9
+   ],
+   "gate_ok": true,
+   "note": "hole filling is a no-op at 0.1 precision for heart 1"
+  },
+  "h1_T2": {
+   "n_frames": 2641,
+   "pmfr_full_mean": 1028.0,
+   "pmfr_full_sd": 222.7,
+   "pmfr_stride20": [
+    1033.9,
+    243.0
+   ],
+   "published_stride20": [
+    1033.9,
+    243.0
+   ],
+   "gate_ok": true,
+   "note": "hole filling is a no-op at 0.1 precision for heart 1"
+  },
+  "h1_T3": {
+   "n_frames": 2641,
+   "pmfr_full_mean": 1020.5,
+   "pmfr_full_sd": 230.3,
+   "pmfr_stride20": [
+    1010.6,
+    217.2
+   ],
+   "published_stride20": [
+    1010.6,
+    217.2
+   ],
+   "gate_ok": true,
+   "note": "hole filling is a no-op at 0.1 precision for heart 1"
+  },
+  "h1_T4": {
+   "n_frames": 2641,
+   "pmfr_full_mean": 973.9,
+   "pmfr_full_sd": 230.6,
+   "pmfr_stride20": [
+    967.7,
+    232.7
+   ],
+   "published_stride20": [
+    967.7,
+    232.7
+   ],
+   "gate_ok": true,
+   "note": "hole filling is a no-op at 0.1 precision for heart 1"
+  },
+  "h1_T5": {
+   "n_frames": 2641,
+   "pmfr_full_mean": 948.8,
+   "pmfr_full_sd": 223.7,
+   "pmfr_stride20": [
+    975.0,
+    233.6
+   ],
+   "published_stride20": [
+    975.0,
+    233.6
+   ],
+   "gate_ok": true,
+   "note": "hole filling is a no-op at 0.1 precision for heart 1"
+  },
+  "h1_T6": {
+   "n_frames": 2641,
+   "pmfr_full_mean": 803.1,
+   "pmfr_full_sd": 202.8,
+   "pmfr_stride20": [
+    806.8,
+    206.1
+   ],
+   "published_stride20": [
+    806.8,
+    206.1
+   ],
+   "gate_ok": true,
+   "note": "hole filling is a no-op at 0.1 precision for heart 1"
+  },
+  "h2_T0": {
+   "n_frames": 2642,
+   "pmfr_full_mean": 1057.2,
+   "pmfr_full_sd": 188.7,
+   "pmfr_stride20": [
+    1053.0,
+    182.8
+   ],
+   "published_stride20": [
+    1053.0,
+    182.8
+   ],
+   "gate_ok": true
+  },
+  "h2_T1": {
+   "n_frames": 2211,
+   "pmfr_full_mean": 1031.4,
+   "pmfr_full_sd": 204.1,
+   "pmfr_stride20": [
+    1029.7,
+    205.9
+   ],
+   "published_stride20": [
+    1029.7,
+    205.9
+   ],
+   "gate_ok": true
+  },
+  "h2_T2": {
+   "n_frames": 2311,
+   "pmfr_full_mean": 1001.5,
+   "pmfr_full_sd": 233.1,
+   "pmfr_stride20": [
+    997.9,
+    228.8
+   ],
+   "published_stride20": [
+    997.9,
+    228.8
+   ],
+   "gate_ok": true
+  }
+ },
+ "decline": {
+  "pmfr_full_frame_pct": -21.9,
+  "ci95": [
+   -22.4,
+   -21.3
+  ],
+  "t2_mean": 1028.0,
+  "t5_mean": 948.8,
+  "t6_mean": 803.1,
+  "terminal_rel_t5_pct": -15.4,
+  "terminal_share_t2rel_pp": 14.2,
+  "midwindow_t2_t5_pct": -7.7,
+  "source": "review_fullframe_decline.json (identical session means at 0.1 precision)"
+ }
+}

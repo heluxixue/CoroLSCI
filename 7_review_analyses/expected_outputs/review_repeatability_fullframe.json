@@ -1,0 +1,30 @@
+{
+ "protocol": "full-frame 44Hz, deployed masks (no fill); 500 random half splits per session, RC95=1.96*sigma_d, seed 2026",
+ "sessions": {
+  "T2": {
+   "rc95": 17.3,
+   "sigma_d": 8.82,
+   "mean": 1028.0
+  },
+  "T3": {
+   "rc95": 17.4,
+   "sigma_d": 8.86,
+   "mean": 1020.5
+  },
+  "T4": {
+   "rc95": 16.8,
+   "sigma_d": 8.6,
+   "mean": 973.8
+  },
+  "T5": {
+   "rc95": 17.9,
+   "sigma_d": 9.15,
+   "mean": 948.8
+  },
+  "T6": {
+   "rc95": 14.8,
+   "sigma_d": 7.56,
+   "mean": 803.1
+  }
+ }
+}

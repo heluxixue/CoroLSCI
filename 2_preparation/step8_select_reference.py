@@ -25,7 +25,7 @@ MASK_DIR = os.path.join(SCRIPT_DIR, "DAT解析结果", "200mask", "SegmentationC
 OFFSET = 1320  # npz local frame no. → global frame no. = local + 1320
 
 print("=" * 60)
-print("0. 加载数据")
+print("0. Loading data")
 print("=" * 60)
 I = np.load(os.path.join(PREP_DIR, "光强_intensity_p1p99.npy"), mmap_mode="r")
 cyc = np.load(os.path.join(EXE_DIR, "后30s_周期检测.npz"))
@@ -37,10 +37,10 @@ motion_local = cyc["motion"]          # (1321,) frame between
 rows = [r for r in csv.DictReader(open(
     os.path.join(EXE_DIR, "dataset_split.csv"), encoding="utf-8-sig")) if r["split"] == "train"]
 train_fids = [int(r["frame_id"]) for r in rows]
-print(f"训练帧候选: {len(train_fids)}")
+f"Training-frame candidates: {len(train_fids)}"
 
 # full sequence each frame p50/p90 (p1-p99 sequence ; p99 as 1.0 region part , use p90)
-print("计算全序列逐帧 p50/p90...")
+print("Computing full-run per-frame p50/p90...")
 p50_all = np.zeros(2641)
 p90_all = np.zeros(2641)
 for t in range(2641):
@@ -52,10 +52,10 @@ for t in range(2641):
 med50, iqr50 = np.median(p50_all), np.percentile(p50_all, 75) - np.percentile(p50_all, 25)
 med90, iqr90 = np.median(p90_all), np.percentile(p90_all, 75) - np.percentile(p90_all, 25)
 med_mot, iqr_mot = np.median(motion_local), np.percentile(motion_local, 75) - np.percentile(motion_local, 25)
-print(f"全序列: p50 中位数={med50:.3f} IQR={iqr50:.3f}; p90 中位数={med90:.3f} IQR={iqr90:.3f}")
+f"Full run: p50 median={med50:.3f} IQR={iqr50:.3f}; p90 median={med90:.3f} IQR={iqr90:.3f}"
 
 print("=" * 60)
-print("1. 候选帧打分")
+print("1. Scoring candidate frames")
 print("=" * 60)
 cands = []
 for fi in train_fids:
@@ -82,11 +82,11 @@ for c in cands:
     c["cyc_start"], c["cyc_end"] = cyc_start, cyc_end
 
 best = cands[0]
-print(f"最优参考帧: frame {best['frame_id']} (t={best['frame_id']/44:.2f}s)  "
-      f"score={best['score']:.3f}  周期#{best['cycle_id']} phase ={best['phase_frac']:.2f}")
+print(f"Best reference frame: frame {best['frame_id']} (t={best['frame_id']/44:.2f}s)  "
+      f"score={best['score']:.3f}  cycle#{best['cycle_id']} phase={best['phase_frac']:.2f}")
 for c in cands[:5]:
-    print(f"  候选: frame {c['frame_id']} score={c['score']:.3f} "
-          f"相位={c['phase_frac']:.2f} p50={c['p50']:.3f} motion={c['motion']:.1f}")
+    print(f"  Candidate: frame {c['frame_id']} score={c['score']:.3f} "
+          f"phase={c['phase_frac']:.2f} p50={c['p50']:.3f} motion={c['motion']:.1f}")
 
 # ============================================================
 # 2. visualization
@@ -97,11 +97,11 @@ xs = [c["p50"] for c in cands]
 ys = [c["p90"] for c in cands]
 sc = ax.scatter(xs, ys, c=[c["score"] for c in cands], cmap="viridis_r", s=28)
 ax.scatter([best["p50"]], [best["p90"]], marker="*", s=300, c="red",
-           edgecolors="k", label=f"参考帧 {best['frame_id']}", zorder=5)
+           edgecolors="k", label=f"reference frame {best['frame_id']}", zorder=5)
 ax.axvline(med50, color="gray", ls="--", lw=1)
 ax.axhline(med90, color="gray", ls="--", lw=1)
 ax.set_xlabel("Intensity p50"); ax.set_ylabel("Intensity p90")
-ax.set_title("训练帧候选 (p50, p90 分布, 虚线=全序列中位数)")
+ax.set_title("Training-frame candidates (p50/p90 distribution, dashed = full-run medians)")
 ax.legend(); ax.grid(alpha=0.3)
 fig.colorbar(sc, ax=ax, label="score")
 
@@ -109,9 +109,9 @@ ax = axes[1]
 ax.scatter([c["phase_frac"] for c in cands], [c["score"] for c in cands], s=28)
 ax.scatter([best["phase_frac"]], [best["score"]], marker="*", s=300, c="red",
            edgecolors="k", zorder=5)
-ax.set_xlabel("周期内相位 (0=周期起点, 1=下一周期起点)")
+ax.set_xlabel("Phase within cycle (0 = cycle start, 1 = next cycle start)")
 ax.set_ylabel("score")
-ax.set_title("score 与心动周期相位的关系")
+ax.set_title("score vs cardiac-cycle phase")
 ax.grid(alpha=0.3)
 fig.tight_layout()
 fig.savefig(os.path.join(OUT_DIR, "参考帧选择图.png"), dpi=150)
@@ -147,4 +147,4 @@ result = {
 with open(os.path.join(OUT_DIR, "reference_frame.json"), "w", encoding="utf-8") as f:
     json.dump(result, f, indent=1, ensure_ascii=False)
 print("-> reference_frame.json")
-print("\n完成!")
+print("\nDone!")

@@ -38,7 +38,7 @@ for cfg, fn_prefix in CONFIGS:
         })
 
 if missing:
-    print(f"缺少 {len(missing)} 个结果: {missing}")
+    print(f"Missing {len(missing)} result(s): {missing}")
 
 # config summary
 summary = []
@@ -71,25 +71,25 @@ print(f"-> {csv_path}")
 
 # Markdown report
 md = ["# No. 6step : segmentation ablation summary (S-I / S-IV / S-IC / S-IVC × 3seed )\n",
-      "测试集 = 30 帧 (时间组级独立, 已封存)\n",
-      "| 配置 | 种子 | Dice | clDice | HD95 | 连通域数 | 面积比 | 最佳epoch |",
+      "Test set = 30 frames (group-level temporal independence, frozen)\n",
+      "| Config | Seed | Dice | clDice | HD95 | n_components | Area ratio | Best epoch |",
       "|---|---|---|---|---|---|---|---|"]
 for r in rows:
     md.append(f"| {r['config']} | {r['seed']} | {r['dice']:.4f}±{r['dice_std']:.4f} | "
               f"{r['cldice']:.4f}±{r['cldice_std']:.4f} | {r['hd95']:.2f} | "
               f"{r['n_comp_pred']:.1f} | {r['area_ratio']:.3f} | {r['best_epoch']} |")
 md.append("\n## config value ±seed between std\n")
-md.append("| 配置 | Dice | clDice | HD95 | 连通域数 | 面积比 |")
+md.append("| Config | Dice | clDice | HD95 | n_components | Area ratio |")
 md.append("|---|---|---|---|---|---|")
 for s in summary:
     if s.get("n_seeds", 0) == 0:
-        md.append(f"| {s['config']} | (缺) | | | | |")
+        md.append(f"| {s['config']} | (missing) | | | | |")
         continue
     md.append(f"| {s['config']} | {s['dice_mean']:.4f}±{s['dice_sd']:.4f} | "
               f"{s['cldice_mean']:.4f}±{s['cldice_sd']:.4f} | {s['hd95_mean']:.2f} | "
               f"{s['n_comp_mean']:.1f} | {s['area_ratio_mean']:.3f} |")
-md.append("\n注: 面积比 = 预测面积/标注面积, 1.0 为完全一致; 连通域数为预测mask的连通分量个数")
-md.append(f"\n缺少数: {len(missing)} -> {missing}" if missing else "")
+md.append("\nNote: area ratio = predicted area / annotated area, 1.0 means perfect agreement; n_components is the number of connected components of the predicted mask")
+md.append(f"\nMissing count: {len(missing)} -> {missing}" if missing else "")
 
 md_path = os.path.join(OUT_DIR, "消融汇总报告.md")
 with open(md_path, "w", encoding="utf-8") as f:
@@ -97,11 +97,11 @@ with open(md_path, "w", encoding="utf-8") as f:
 print(f"-> {md_path}")
 
 # control
-print("\n===== 配置级汇总 =====")
+print("\n===== Config-level summary =====")
 for s in summary:
     if s.get("n_seeds", 0) == 0:
-        print(f"{s['config']}: 缺")
+        print(f"{s['config']}: missing")
         continue
     print(f"{s['config']}: Dice={s['dice_mean']:.4f}±{s['dice_sd']:.4f}  "
           f"clDice={s['cldice_mean']:.4f}±{s['cldice_sd']:.4f}  "
-          f"HD95={s['hd95_mean']:.2f}  面积比={s['area_ratio_mean']:.3f}")
+          f"HD95={s['hd95_mean']:.2f}  area_ratio={s['area_ratio_mean']:.3f}")

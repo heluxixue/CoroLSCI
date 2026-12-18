@@ -2,9 +2,9 @@
 
 Code release for the manuscript:
 
-> **CoroLSCI: Technical Feasibility of Longitudinal Coronary-Region
-> Segmentation and Exploratory Longitudinal Optical-Surrogate Monitoring in Ex Vivo
-> Perfusion** — submitted to IEEE Access.
+> **CoroLSCI: Coronary-Region Segmentation and Exploratory Longitudinal
+> Optical-Surrogate Monitoring in Ex Vivo Perfused Hearts** — submitted to
+> IEEE Access.
 
 This repository implements the full software measurement framework: raw
 Pimsoft `.dat` decoding, per-frame coronary-region segmentation, session
@@ -110,7 +110,9 @@ pip install numpy scipy opencv-python scikit-image matplotlib pandas pillow
 2. Prepare splits/cycles (`2_preparation/`), train the segmentation network
    (`3_segmentation/step5_train_seg.py --config I --seed 0`), run full-session
    inference (`3_segmentation/step12c_task1_seg.py`).
-3. Compute indicators (`5_coronary_analysis/step6_coronary_analysis_v2.py`)
+3. Compute indicators (`5_coronary_analysis/step6_coronary_analysis_v2.py`;
+   historical entry using the warped per-pixel P average — the paper's Eq. (2)
+   mask-averaged indicator is implemented in `7_review_analyses/review_table5_final.py`)
    and run the longitudinal/statistics scripts in `6_longitudinal/`; each
    script names its expected output, archived in `expected_outputs/`.
 

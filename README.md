@@ -3,7 +3,7 @@
 Code release for the manuscript:
 
 > **CoroLSCI: Technical Feasibility of Longitudinal Coronary-Region
-> Structure and Perfusion-Surrogate Monitoring During Ex Vivo Heart
+> Segmentation and Exploratory Longitudinal Optical-Surrogate Monitoring in Ex Vivo
 > Perfusion** — submitted to IEEE Access.
 
 This repository implements the full software measurement framework: raw
@@ -39,11 +39,11 @@ script that produces each number)
 | Single-frame inference | 5.1 ms (196 frames/s; RTX 4090, fp32, batch 1) |
 | End-to-end per-frame computation (decode 7.1 + inference 5.1 + indicators 7.1 ms) | 19.3 ms vs the 22.7-ms frame budget of the 44-fps acquisition |
 | Parameters / FLOPs | 3.45 M / 100.5 G per forward pass |
-| Inter-expert vs algorithm agreement (fresh 20-frame set) | E1–E2 0.9108; Algo–E1 0.9199; Algo–E2 0.9178; HD95 1.02–1.15 px |
+| Inter-expert vs algorithm agreement (fresh 20-frame set) | E1–E2 0.9108; Algo–E1 0.9199; Algo–E2 0.9178; contour HD95 2.83–3.03 px |
 | Five-frame calibration, working-distance shift (T1) | 0.810 (zero-shot) → 0.918 (held-out mean) |
 | Five-frame calibration, cross-heart shift (heart 2) | 0.480 (zero-shot) → 0.887; 0.898 at 30 frames |
-| Longitudinal, heart 1 (102 min, single heart, exploratory) | area within ±5% equivalence margin (Δ = −2.1%, 90% CI [−2.15, −1.98]%); perfusion-surrogate −22.0% (block-summary bootstrap 95% CI 20.7–23.8%) |
-| Rig-log reference (CVR, independent sensor path) | ΔCVR +5.4% vs ΔP −22.0%; terminal flow drop −13.7%; Pearson −0.70, Spearman −0.10 (n = 5 sessions, descriptive) |
+| Longitudinal, heart 1 (102 min, single heart, exploratory) | area within ±5% equivalence margin (Δ = −2.1%, 90% CI [−2.15, −1.98]%); perfusion-surrogate −21.9% (full-frame, 95% CI −22.4 to −21.3; stride-20 reference −22.0%) |
+| Rig-log reference (CVR, independent sensor path) | ΔCVR +5.4% vs ΔP −21.9%; terminal flow drop −13.7%; Pearson −0.65, Spearman 0.00 (n = 5 sessions, descriptive) |
 
 > Numbers that appear in older repository versions (Dice 0.9218, 10.7 ms
 > inference) were development-stage measurements on a different evaluation
